@@ -1,14 +1,14 @@
 [project]
 name = "character-lock"
-version = "0.1.0"
+version = "0.4.0"
 description = "Lock an AI character's identity: sha256-pinned reference set, calibrated face gate, review rubric"
 license = { text = "MIT" }
 requires-python = ">=3.10"
-dependencies = [
-  # marks gate only: "mediapipe>=0.10","numpy", "opencv-python>=4.8", "pillow"]
+dependencies = ["numpy", "opencv-python>=4.8", "pillow"]
 
 [project.optional-dependencies]
 dev = ["pytest"]
+marks = ["mediapipe>=0.10"]   # tattoo/mark gate only
 
 [project.scripts]
 character-lock = "character_lock.cli:main"
