@@ -1,0 +1,20 @@
+# Character ledger (example). One file per character, versioned; a change = new version + recorded decision.
+id: CHAR-001
+version: 1.0.0
+consent: {written: true, scope: "clothed content only", evidence: "<private path, not in this repo>"}
+lock:
+  manifest: lock.json            # character-lock lock/verify
+  face_gate: {tool: character-lock score, threshold: 0.65, calibration: calibration.json}
+identity:
+  face: "oval, straight thick brows, ..."
+  hair: "black, very long, layered"
+  apparent_age: "30-35"
+marks:                           # one entry per tattoo/mark; side is LEFT/RIGHT from the character's own view
+  - id: R1
+    zone: right_upper_arm
+    side: right
+    motif: "pink roses under a yellow crown, colour"
+    decal: decals/R1.png         # cut from a consented real photo, applied with multiply blend
+    visible_in: [front, three_quarter_right, side_right]
+wardrobe: {allowed: ["daily", "formal", "sport"], forbidden: ["nudity", "suggestive"]}
+generators: "executors only; verdict comes from the gates"

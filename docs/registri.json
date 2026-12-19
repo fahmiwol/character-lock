@@ -1,0 +1,41 @@
+{
+  "standar": "SPT v1.0.0",
+  "catatan": "DIBANGKITKAN oleh buat.mjs indeks — jangan sunting tangan",
+  "dokumen": [
+    {
+      "id": "ARS-000",
+      "jenis": "arsitektur",
+      "judul": "Arsitektur character-lock (gambaran besar)",
+      "status": "draft",
+      "cluster": "inti",
+      "terkait": [
+        "NORTH-STAR"
+      ],
+      "dibuat": "2026-12-19",
+      "diubah": "2026-12-19",
+      "path": "docs/02-arsitektur/ARSITEKTUR.md"
+    },
+    {
+      "id": "CLUSTER-inti",
+      "jenis": "cluster",
+      "judul": "Inti",
+      "status": "aktif",
+      "cluster": "inti",
+      "terkait": [],
+      "dibuat": "2026-12-19",
+      "diubah": "2026-12-19",
+      "path": "docs/03-cluster/CLUSTER-inti.md"
+    },
+    {
+      "id": "NORTH-STAR",
+      "jenis": "north-star",
+      "judul": "North Star character-lock",
+      "status": "aktif",
+      "cluster": "inti",
+      "terkait": [],
+      "dibuat": "2026-12-20",
+      "diubah": "2026-12-20",
+      "path": "docs/00-NORTH-STAR.md"
+    }
+  ]
+}

@@ -1,0 +1,98 @@
+"""character-lock CLI.
+
+  python -m character_lock.cli lock    --root R --out kunci.json --file PATH:ROLE[:noface] ... --id ID --by NAME
+  python -m character_lock.cli verify  --root R --manifest kunci.json
+  python -m character_lock.cli build   --root R --manifest kunci.json --gallery g.npz [--drift DIR] [--report cal.json]
+  python -m character_lock.cli score   --gallery g.npz --threshold 0.65 TARGET...
+Exit code of `score` is 1 when any image fails, so it can block a pipeline.
+"""
+import argparse
+import json
+import sys
+
+import numpy as np
+
+from . import calibrate, lock
+
+
+def cmd_lock(a):
+    entries = []
+    for spec in a.file:
+        parts = spec.split(":")
+        # allow Windows drive letters: rejoin if the 2nd part is a path continuation
+        if len(parts) > 2 and len(parts[0]) == 1:
+            parts = [parts[0] + ":" + parts[1]] + parts[2:]
+        entries.append({"path": parts[0], "role": parts[1] if len(parts) > 1 else "",
+                        "face_gallery": not (len(parts) > 2 and parts[2] == "noface")})
+    m = lock.create(a.root, entries, a.id, a.version, a.by)
+    json.dump(m, open(a.out, "w", encoding="utf-8"), indent=2, ensure_ascii=False)
+    print(f"locked {len(entries)} files -> {a.out}")
+
+
+def cmd_verify(a):
+    probs = lock.verify(a.root, lock.load(a.manifest))
+    print("OK" if not probs else "\n".join(probs))
+    return 1 if probs else 0
+
+
+def cmd_build(a):
+    from .face import FaceEmbedder, list_images, read_image
+    import os
+    m = lock.load(a.manifest)
+    probs = lock.verify(a.root, m)
+    if probs:
+        print("LOCK BROKEN:", probs); return 2
+    fe = FaceEmbedder(); gal, src = [], []
+    for f in m["files"]:
+        if f.get("face_gallery", True):
+            for e in fe.faces(read_image(os.path.join(a.root, f["path"]))):
+                gal.append(e); src.append(f["path"])
+    G = np.array(gal)
+    pos = calibrate.leave_one_out(G)
+    neg = []
+    if a.drift:
+        for p in list_images(a.drift):
+            s = calibrate.score(fe.faces(read_image(p)), G)
+            if s:
+                neg.append(s["centroid_cos"])
+    pick = calibrate.pick_threshold(pos, neg) if neg else None
+    np.savez(a.gallery, gallery=G, centroid=calibrate.centroid(G), source=np.array(src))
+    rep = {"gallery_faces": len(G),
+           "true_faces_leave_one_out": {"min": round(float(pos.min()), 4), "median": round(float(np.median(pos)), 4)},
+           "known_wrong": {"n": len(neg), "median": round(float(np.median(neg)), 4) if neg else None,
+                           "max": round(float(max(neg)), 4) if neg else None},
+           "suggested_threshold": None if not pick else {"centroid_cos": round(pick[0], 3), "accept": pick[1], "reject": pick[2]}}
+    print(json.dumps(rep, indent=2))
+    if a.report:
+        json.dump(rep, open(a.report, "w", encoding="utf-8"), indent=2)
+    return 0
+
+
+def cmd_score(a):
+    from .face import FaceEmbedder, list_images, read_image
+    d = np.load(a.gallery); G = d["gallery"]; fe = FaceEmbedder(); bad = 0
+    for t in a.target:
+        for p in list_images(t):
+            s = calibrate.score(fe.faces(read_image(p)), G)
+            ok = bool(s and s["centroid_cos"] >= a.threshold)
+            bad += not ok
+            print(json.dumps({"file": p, **(s or {"centroid_cos": None}), "pass": ok}))
+    return 1 if bad else 0
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(prog="character-lock"); sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("lock"); p.add_argument("--root", required=True); p.add_argument("--out", required=True)
+    p.add_argument("--file", action="append", required=True); p.add_argument("--id", required=True)
+    p.add_argument("--version", default="1.0.0"); p.add_argument("--by", required=True)
+    p = sub.add_parser("verify"); p.add_argument("--root", required=True); p.add_argument("--manifest", required=True)
+    p = sub.add_parser("build"); p.add_argument("--root", required=True); p.add_argument("--manifest", required=True)
+    p.add_argument("--gallery", required=True); p.add_argument("--drift"); p.add_argument("--report")
+    p = sub.add_parser("score"); p.add_argument("--gallery", required=True); p.add_argument("--threshold", type=float, required=True)
+    p.add_argument("target", nargs="+")
+    a = ap.parse_args(argv)
+    return {"lock": cmd_lock, "verify": cmd_verify, "build": cmd_build, "score": cmd_score}[a.cmd](a) or 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

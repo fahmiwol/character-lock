@@ -1,0 +1,23 @@
+node_modules/
+.env
+.env.*
+!.env.example
+*.secret*
+secrets.json
+*.pem
+*.key
+.DS_Store
+
+# character-lock: never commit faces, embeddings or model weights
+models/
+*.npz
+*.onnx
+*.png
+*.jpg
+*.jpeg
+*.webp
+*.avif
+*.mp4
+__pycache__/
+*.egg-info/
+.pytest_cache/
