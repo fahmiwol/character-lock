@@ -4,7 +4,7 @@
   python -m character_lock.cli verify  --root R --manifest kunci.json
   python -m character_lock.cli build   --root R --manifest kunci.json --gallery g.npz [--drift DIR] [--report cal.json]
   python -m character_lock.cli score   --gallery g.npz --threshold 0.65 TARGET...
-  python -m character_lock.cli video   --gallery g.npz --threshold 0.65 [--low 0.55 --fps 2] CLIP.mp4...
+  python -m character_lock.cli video   --gallery g.npz [--cast husband=h.npz ...] CLIP.mp4...   (defaults calibrated, see video.py)
 Exit code of `score` is 1 when any image fails, so it can block a pipeline.
 """
 import argparse
@@ -82,16 +82,29 @@ def cmd_score(a):
 
 
 def cmd_video(a):
+    from .calibrate import centroid
     from .face import FaceEmbedder
-    from .video import judge_series, sample_scores
+    from .track import assign_cast, build_tracks, character_series
+    from .video import detect_clip, judge_series
     G = np.load(a.gallery)["gallery"]; fe = FaceEmbedder(); bad = 0
+    cast = {"target": centroid(G)}
+    for spec in a.cast or []:
+        name, path = spec.split("=", 1); cast[name] = centroid(np.load(path)["gallery"])
     for p in a.target:
-        ts, sc = sample_scores(p, G, fe, a.fps)
-        v = judge_series(sc, a.threshold, a.low, a.max_low_run)
+        dets = detect_clip(p, G, fe, a.fps)
+        tracks = build_tracks(dets)
+        if len(cast) > 1:
+            keep = set(assign_cast(tracks, cast, "target"))
+            series = [None] * len(dets)
+            for tr in tracks:
+                if tr.id in keep:
+                    for i, _, _, _, s in tr.samples:
+                        series[i] = s if series[i] is None else max(series[i], s)
+        else:
+            series, keep = character_series(dets, tracks, a.id_level, len(dets))
+        v = judge_series(series, a.threshold, a.low, a.max_low_run, p10_min=a.p10)
         bad += not v["pass"]
-        print(json.dumps({"file": p, **v}))
-        if a.series:
-            print(json.dumps({"file": p, "t": ts, "score": sc}))
+        print(json.dumps({"file": p, "tracks": len(tracks), "character_tracks": len(keep), **v}))
     return 1 if bad else 0
 
 
@@ -105,9 +118,13 @@ def main(argv=None):
     p.add_argument("--gallery", required=True); p.add_argument("--drift"); p.add_argument("--report")
     p = sub.add_parser("score"); p.add_argument("--gallery", required=True); p.add_argument("--threshold", type=float, required=True)
     p.add_argument("target", nargs="+")
-    p = sub.add_parser("video"); p.add_argument("--gallery", required=True); p.add_argument("--threshold", type=float, required=True)
-    p.add_argument("--low", type=float, default=0.55); p.add_argument("--max-low-run", type=int, default=3)
-    p.add_argument("--fps", type=float, default=2.0); p.add_argument("--series", action="store_true"); p.add_argument("target", nargs="+")
+    p = sub.add_parser("video", help="identity gate for a clip (per-person tracks)")
+    p.add_argument("--gallery", required=True); p.add_argument("--threshold", type=float, default=0.55, help="median")
+    p.add_argument("--p10", type=float, default=0.45); p.add_argument("--low", type=float, default=0.45)
+    p.add_argument("--max-low-run", type=int, default=3); p.add_argument("--fps", type=float, default=4.0)
+    p.add_argument("--cast", action="append", help="name=gallery.npz of another person in the scene (recommended)")
+    p.add_argument("--id-level", type=float, default=0.44, help="without --cast: track median needed to count as the character")
+    p.add_argument("target", nargs="+")
     a = ap.parse_args(argv)
     return {"lock": cmd_lock, "verify": cmd_verify, "build": cmd_build, "score": cmd_score, "video": cmd_video}[a.cmd](a) or 0
 

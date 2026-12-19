@@ -23,8 +23,8 @@ class FaceEmbedder:
         self.rec = cv2.FaceRecognizerSF.create(os.path.join(models_dir, REC), "")
         self.min_face_px = min_face_px
 
-    def faces(self, img) -> np.ndarray:
-        """Unit embeddings of every face at least min_face_px wide (tiny full-body faces are unreliable)."""
+    def detect(self, img) -> list[tuple[tuple[float, float, float, float], np.ndarray]]:
+        """[(box x,y,w,h in original pixels, unit embedding)] for every face at least min_face_px wide."""
         import cv2
         h, w = img.shape[:2]; s = 1.0
         if max(h, w) > 1600:
@@ -36,8 +36,12 @@ class FaceEmbedder:
             if f[2] / s < self.min_face_px:
                 continue
             e = self.rec.feature(self.rec.alignCrop(img, f)).flatten()
-            out.append(e / np.linalg.norm(e))
-        return np.array(out)
+            out.append((tuple(float(v) / s for v in f[:4]), e / np.linalg.norm(e)))
+        return out
+
+    def faces(self, img) -> np.ndarray:
+        """Unit embeddings of every face at least min_face_px wide (tiny full-body faces are unreliable)."""
+        return np.array([e for _, e in self.detect(img)])
 
 
 def list_images(target: str) -> list[str]:

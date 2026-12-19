@@ -14,3 +14,8 @@ Format: semver, tiap entri menulis WHY.
 ## 2026-12-20 — v0.2.0
 - `video` command: sample N fps, per-frame gallery score, verdict = median >= threshold AND no run of >= 3 consecutive low frames AND enough face frames.
 - WHY: first real data showed the median alone cannot separate an accepted clip (0.594) from a drifted one (0.606); the run of low frames does (2 vs 5-31). Video thresholds must be calibrated separately from stills (still threshold 0.65 rejects the accepted clip). Multi-person frames are a known confounder (no per-person tracking yet).
+
+## 2026-12-20 — v0.3.0
+- Per-person face tracks (IoU + embedding), `--cast name=gallery.npz` assigns each track to the nearest cast member; fallback `--id-level`.
+- Video defaults calibrated on eye-labelled tracks (4 samples/s): median >= 0.55, p10 >= 0.45, no run of 3+ samples < 0.45. 7/7 clips match labels (2 accepted pass, 5 drifted fail).
+- WHY: per-frame best face mixed other people into the series; and the character own extreme expressions (eyes shut, hands on face) score 0.17-0.30, the same band as other people (0.07-0.43), so score alone cannot tell who is who. Mutation check: flipping cast assignment turns the suite red.
