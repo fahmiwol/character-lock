@@ -10,3 +10,7 @@ Format: semver, tiap entri menulis WHY.
 - WHY: in production a LoRA, a closed image service and 1-ref FLUX.2 klein all drifted from the locked face; a calibrated gate is the only stable part.
 - Tests caught two calibration bugs before release: a 95% reject rule let one rejected face pass (now default 100%), and rounded candidates pushed the threshold above a true face (now exact values).
 - Verified on the first real vault: same numbers as the private in-vault tool (17 faces, threshold 0.648).
+
+## 2026-12-20 — v0.2.0
+- `video` command: sample N fps, per-frame gallery score, verdict = median >= threshold AND no run of >= 3 consecutive low frames AND enough face frames.
+- WHY: first real data showed the median alone cannot separate an accepted clip (0.594) from a drifted one (0.606); the run of low frames does (2 vs 5-31). Video thresholds must be calibrated separately from stills (still threshold 0.65 rejects the accepted clip). Multi-person frames are a known confounder (no per-person tracking yet).
