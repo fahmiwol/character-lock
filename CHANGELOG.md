@@ -19,3 +19,8 @@ Format: semver, tiap entri menulis WHY.
 - Per-person face tracks (IoU + embedding), `--cast name=gallery.npz` assigns each track to the nearest cast member; fallback `--id-level`.
 - Video defaults calibrated on eye-labelled tracks (4 samples/s): median >= 0.55, p10 >= 0.45, no run of 3+ samples < 0.45. 7/7 clips match labels (2 accepted pass, 5 drifted fail).
 - WHY: per-frame best face mixed other people into the series; and the character own extreme expressions (eyes shut, hands on face) score 0.17-0.30, the same band as other people (0.07-0.43), so score alone cannot tell who is who. Mutation check: flipping cast assignment turns the suite red.
+
+## 2026-12-20 — v0.4.0
+- `marks` gate v0: MediaPipe pose -> arm zones -> skin surface -> colour_ratio (vivid ink) and ink_edges (line density inside the skin, outline eroded away). Defaults calibrated on 20 eye-labelled images: 20/20 match (12 correct pass; 6 vivid/mirrored roses and 2 no-tattoo fail).
+- WHY not darkness: clean arms scored like tattooed ones (shadows, sleeve edges), found by eye-checking the negatives. Mutation checks: eroding->dilating the surface and judging covered zones both turn the suite red.
+- Video `--cast`: tested with 6 cast galleries; 0 wrong tracks assigned to the character on 7 clips (4 short character tracks missed, conservative).

@@ -5,6 +5,19 @@ by **gating** every output against a locked reference set, instead of trusting a
 
 *Bahasa Indonesia di bawah.*
 
+## Tattoo / mark gate (v0)
+
+```
+python -m character_lock.cli marks IMAGE_OR_FOLDER...
+```
+Pose keypoints (MediaPipe) give arm zones; only zones with visible skin are judged. Two calibrated rules: no vivid
+(fresh, saturated) ink on any arm zone, and line marks present on the left forearm. It catches tattoos drawn on the
+wrong arm in fresh colour and missing tattoos; it does NOT prove the exact motif or layout yet (planned: registered
+decals + local feature matching). Rules are JSON: adapt them to your own character's tattoo map.
+
+**ID:** gerbang tato v0 menilai zona lengan yang kulitnya terlihat: tidak boleh ada tinta berwarna terang, dan garis
+tato harus ada di lengan bawah kiri. Belum membuktikan motif persisnya.
+
 ## Why
 Generators drift. In the first production use (a consenting real person's character for a YouTube channel):
 - A face LoRA scored 0.62–0.73 on a single-reference gate but made the person look older; the owner rejected it.

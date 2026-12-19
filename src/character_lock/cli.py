@@ -108,6 +108,22 @@ def cmd_video(a):
     return 1 if bad else 0
 
 
+def cmd_marks(a):
+    import os
+    from .face import list_images, read_image
+    from .marks import DEFAULT_RULES, Pose, judge, measure
+    rules = json.load(open(a.rules, encoding="utf-8")) if a.rules else DEFAULT_RULES
+    pose = Pose(a.pose or os.path.join(os.environ.get("CHARACTER_LOCK_MODELS", "models"), "pose_landmarker_full.task"))
+    bad = 0
+    for p in [x for t in a.target for x in list_images(t)]:
+        img = read_image(p); kp = pose.keypoints(img)
+        if kp is None:
+            print(json.dumps({"file": p, "pass": None, "reason": "no body pose found"})); continue
+        st = measure(img, kp); v = judge(st, rules); bad += not v["pass"]
+        print(json.dumps({"file": p, **v, "zones": st}))
+    return 1 if bad else 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="character-lock"); sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("lock"); p.add_argument("--root", required=True); p.add_argument("--out", required=True)
@@ -125,8 +141,11 @@ def main(argv=None):
     p.add_argument("--cast", action="append", help="name=gallery.npz of another person in the scene (recommended)")
     p.add_argument("--id-level", type=float, default=0.44, help="without --cast: track median needed to count as the character")
     p.add_argument("target", nargs="+")
+    p = sub.add_parser("marks", help="tattoo/mark gate v0 per visible arm zone")
+    p.add_argument("--rules", help="JSON rules (default: calibrated DEFAULT_RULES)"); p.add_argument("--pose")
+    p.add_argument("target", nargs="+")
     a = ap.parse_args(argv)
-    return {"lock": cmd_lock, "verify": cmd_verify, "build": cmd_build, "score": cmd_score, "video": cmd_video}[a.cmd](a) or 0
+    return {"lock": cmd_lock, "verify": cmd_verify, "build": cmd_build, "score": cmd_score, "video": cmd_video, "marks": cmd_marks}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":
