@@ -7,13 +7,13 @@ thresholds, and the first step is to know which view cells have references at al
 Angles come from the 5 face landmarks (eyes, nose tip, mouth corners), a geometric proxy, not a 3D fit:
   yaw_index   = (nose_x - eye_mid_x) / (half eye distance)   ~0 front, ~±0.5-0.8 three-quarter, larger = near profile
   pitch_index = (nose_y - eye_mid_y) / (mouth_mid_y - eye_mid_y)  ~0.45-0.6 level; lower = looking up, higher = down
-Sign of yaw is in IMAGE terms: positive = nose to the image right (face turned to the subject's left).
+Sign of yaw is in IMAGE terms: positive = nose to the image right ("hadap-kanan"), negative = to the image left.
 Bins are cut on these indices; degrees are deliberately not claimed until checked against posed references.
 """
 import numpy as np
 
-YAW_BINS = [(-9.0, -1.2, "profil-kanan-gambar"), (-1.2, -0.35, "34-kanan-gambar"), (-0.35, 0.35, "depan"),
-            (0.35, 1.2, "34-kiri-gambar"), (1.2, 9.0, "profil-kiri-gambar")]
+YAW_BINS = [(-9.0, -1.2, "profil-hadap-kiri"), (-1.2, -0.35, "34-hadap-kiri"), (-0.35, 0.35, "depan"),
+            (0.35, 1.2, "34-hadap-kanan"), (1.2, 9.0, "profil-hadap-kanan")]
 PITCH_BINS = [(-9.0, 0.38, "atas"), (0.38, 0.68, "datar"), (0.68, 9.0, "bawah")]
 
 

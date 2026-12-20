@@ -11,7 +11,7 @@ def test_front_face_is_front_level():
 
 def test_turned_face_moves_to_three_quarter():
     y, p = angles(TURNED)
-    assert y > 0.35 and cell(y, p).startswith("34-kiri-gambar")
+    assert y > 0.35 and cell(y, p).startswith("34-hadap-kanan")
 
 
 def test_looking_down_raises_pitch():
@@ -20,7 +20,7 @@ def test_looking_down_raises_pitch():
 
 
 def test_coverage_reports_empty_cells():
-    grid, gaps = coverage(["depan/datar"] * 5 + ["34-kiri-gambar/datar"])
+    grid, gaps = coverage(["depan/datar"] * 5 + ["34-hadap-kanan/datar"])
     assert grid["depan/datar"] == 5 and "depan/datar" not in gaps
-    assert "34-kiri-gambar/datar" in gaps and "profil-kanan-gambar/datar" in gaps
+    assert "34-hadap-kanan/datar" in gaps and "profil-hadap-kiri/datar" in gaps
     assert len(grid) == 15

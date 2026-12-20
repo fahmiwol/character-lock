@@ -33,3 +33,9 @@ Format: semver, tiap entri menulis WHY.
 - `coverage`: view-sphere map (5 yaw x 3 pitch cells from the 5 YuNet landmarks), reports cells with < 3 references.
 - `docs/02-arsitektur/METHOD-360.md`: 360 method (view sphere, anatomy/asymmetry markers, camera, colour, physiology, statistics, reference tiers T0/T1).
 - WHY: the first vault gallery covered front + one three-quarter side only, all level pitch; correct profiles failed the face gate. Prompts asking for low/high camera still produced level pitch (26/26 measured level).
+
+## 2026-12-20 — v0.6.0
+- `headpose.py`: 3D head pose (MediaPipe Face Landmarker), pitch RELATIVE to the character frontal baseline (raw frontal reads about +21 deg).
+- `view.py` cells renamed by facing direction in the image (hadap-kiri / hadap-kanan).
+- WHY: the 5-point pitch index is blind to from-above/below (ratios survive vertical foreshortening): a clear from-below shot read level, so the earlier claim "generator produced level pitch" was an instrument error. 3D pose separates it (-45..-49 deg relative from below). A subject looking up INTO a high camera is still a frontal face.
+- Round-table input applied: 3-state verdict (match / no match / cannot judge), face-size pre-gate (eye distance >= 40 px), |yaw| > 60 -> markers + owner eye.
