@@ -124,6 +124,24 @@ def cmd_marks(a):
     return 1 if bad else 0
 
 
+def cmd_coverage(a):
+    from .calibrate import centroid
+    from .face import FaceEmbedder, list_images, read_image
+    from .view import angles, cell, coverage
+    fe = FaceEmbedder(); c = centroid(np.load(a.gallery)["gallery"]) if a.gallery else None
+    cells, rows = [], []
+    for p in [x for t in a.target for x in list_images(t)]:
+        for d in fe.detect_full(read_image(p)):
+            s = float(d["emb"] @ c) if c is not None else None
+            if s is not None and s < a.min_score:
+                continue                      # other people
+            y, pt = angles(d["lm"]); cells.append(cell(y, pt))
+            rows.append({"file": p, "yaw_index": round(y, 2), "pitch_index": round(pt, 2), "cell": cells[-1], "score": s})
+    grid, gaps = coverage(cells, a.min_per_cell)
+    print(json.dumps({"faces": len(cells), "grid": grid, "gaps": gaps, "rows": rows} if a.rows else {"faces": len(cells), "grid": grid, "gaps": gaps}, indent=1))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="character-lock"); sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("lock"); p.add_argument("--root", required=True); p.add_argument("--out", required=True)
@@ -144,8 +162,12 @@ def main(argv=None):
     p = sub.add_parser("marks", help="tattoo/mark gate v0 per visible arm zone")
     p.add_argument("--rules", help="JSON rules (default: calibrated DEFAULT_RULES)"); p.add_argument("--pose")
     p.add_argument("target", nargs="+")
+    p = sub.add_parser("coverage", help="view-sphere coverage (yaw/pitch cells) of a reference or output set")
+    p.add_argument("--gallery", help="score faces against it and drop other people"); p.add_argument("--min-score", type=float, default=0.3)
+    p.add_argument("--min-per-cell", type=int, default=3); p.add_argument("--rows", action="store_true")
+    p.add_argument("target", nargs="+")
     a = ap.parse_args(argv)
-    return {"lock": cmd_lock, "verify": cmd_verify, "build": cmd_build, "score": cmd_score, "video": cmd_video, "marks": cmd_marks}[a.cmd](a) or 0
+    return {"lock": cmd_lock, "verify": cmd_verify, "build": cmd_build, "score": cmd_score, "video": cmd_video, "marks": cmd_marks, "coverage": cmd_coverage}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":

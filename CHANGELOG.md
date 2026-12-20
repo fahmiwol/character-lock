@@ -28,3 +28,8 @@ Format: semver, tiap entri menulis WHY.
 ## 2026-12-20 — v0.4.1 (amendment, NOT yet validated)
 - marks: vivid ink measured inside the eroded skin surface only; presence rule skipped on far-side limbs (body turned: shoulder/torso < 0.55 AND limb z behind the other by > 0.3).
 - Tuned AFTER seeing the labelled set (still 22/22 there). Held-out check on 8 new generated images: 5 agree with eye review, 3 FALSE FAILS (lilac long sleeve read as skin+ink; green foliage behind the arm, twice). Status: v0.4.1 is a draft; do not treat a marks FAIL as final without an eye check until a fix passes a fresh held-out set.
+
+## 2026-12-20 — v0.5.0
+- `coverage`: view-sphere map (5 yaw x 3 pitch cells from the 5 YuNet landmarks), reports cells with < 3 references.
+- `docs/02-arsitektur/METHOD-360.md`: 360 method (view sphere, anatomy/asymmetry markers, camera, colour, physiology, statistics, reference tiers T0/T1).
+- WHY: the first vault gallery covered front + one three-quarter side only, all level pitch; correct profiles failed the face gate. Prompts asking for low/high camera still produced level pitch (26/26 measured level).

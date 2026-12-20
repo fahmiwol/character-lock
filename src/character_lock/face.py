@@ -25,6 +25,11 @@ class FaceEmbedder:
 
     def detect(self, img) -> list[tuple[tuple[float, float, float, float], np.ndarray]]:
         """[(box x,y,w,h in original pixels, unit embedding)] for every face at least min_face_px wide."""
+        return [(d["box"], d["emb"]) for d in self.detect_full(img)]
+
+    def detect_full(self, img) -> list[dict]:
+        """Like detect, plus the 5 YuNet landmarks (right eye, left eye, nose tip, right/left mouth corner; image
+        coordinates, original pixels) so the view angle of each face can be estimated."""
         import cv2
         h, w = img.shape[:2]; s = 1.0
         if max(h, w) > 1600:
@@ -36,7 +41,8 @@ class FaceEmbedder:
             if f[2] / s < self.min_face_px:
                 continue
             e = self.rec.feature(self.rec.alignCrop(img, f)).flatten()
-            out.append((tuple(float(v) / s for v in f[:4]), e / np.linalg.norm(e)))
+            out.append({"box": tuple(float(v) / s for v in f[:4]), "emb": e / np.linalg.norm(e),
+                        "lm": np.array(f[4:14], float).reshape(5, 2) / s})
         return out
 
     def faces(self, img) -> np.ndarray:
