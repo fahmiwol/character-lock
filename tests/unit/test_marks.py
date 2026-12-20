@@ -51,3 +51,17 @@ def test_limb_outline_is_not_ink():
     img[:, 70:130] = SKIN                                              # clean arm, narrower than the band
     s = zone_stats(img, band_mask(img.shape, (100, 10), (100, 190), 120))
     assert s["visible"] and s["ink_edges"] < 0.005
+
+
+def test_far_side_limb_skips_presence_rule_but_not_vivid_rule():
+    from character_lock.marks import far_side
+    def pose(shoulder_dx):
+        return {"l_shoulder": (100 + shoulder_dx, 100, 1, 0.4), "l_elbow": (0, 0, 1, 0.4), "l_wrist": (0, 0, 1, 0.4),
+                "r_shoulder": (100, 100, 1, 0.0), "r_elbow": (0, 0, 1, 0.0), "r_wrist": (0, 0, 1, 0.0),
+                "l_hip": (100 + shoulder_dx, 300, 1, 0.4), "r_hip": (100, 300, 1, 0.0)}
+    assert far_side(pose(20), "l_forearm") is True and far_side(pose(20), "r_forearm") is False   # profile
+    assert far_side(pose(180), "l_forearm") is False                                               # frontal: z ignored
+    clean = {**stats(arm()), "far": True}
+    assert judge({"l_forearm": clean})["pass"] is True
+    vivid = {**stats(arm("vivid")), "far": True}
+    assert judge({"l_forearm": vivid})["pass"] is False

@@ -24,3 +24,7 @@ Format: semver, tiap entri menulis WHY.
 - `marks` gate v0: MediaPipe pose -> arm zones -> skin surface -> colour_ratio (vivid ink) and ink_edges (line density inside the skin, outline eroded away). Defaults calibrated on 20 eye-labelled images: 20/20 match (12 correct pass; 6 vivid/mirrored roses and 2 no-tattoo fail).
 - WHY not darkness: clean arms scored like tattooed ones (shadows, sleeve edges), found by eye-checking the negatives. Mutation checks: eroding->dilating the surface and judging covered zones both turn the suite red.
 - Video `--cast`: tested with 6 cast galleries; 0 wrong tracks assigned to the character on 7 clips (4 short character tracks missed, conservative).
+
+## 2026-12-20 — v0.4.1 (amendment, NOT yet validated)
+- marks: vivid ink measured inside the eroded skin surface only; presence rule skipped on far-side limbs (body turned: shoulder/torso < 0.55 AND limb z behind the other by > 0.3).
+- Tuned AFTER seeing the labelled set (still 22/22 there). Held-out check on 8 new generated images: 5 agree with eye review, 3 FALSE FAILS (lilac long sleeve read as skin+ink; green foliage behind the arm, twice). Status: v0.4.1 is a draft; do not treat a marks FAIL as final without an eye check until a fix passes a fresh held-out set.
