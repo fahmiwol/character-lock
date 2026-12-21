@@ -2,6 +2,15 @@
 
 Format: semver, tiap entri menulis WHY.
 
+## Unreleased — amendment proposal: crop reader as fallback for the angle cell (branch claude-pic-d/amandemen-mpc)
+- `headpose.CropHeadPose`, `crop_face_yunet`, `hybrid_pitch`, `pose_cell`, `UP_BAND_MPC`; `character-lock pose` command
+  (`--reader full` default, `--reader hybrid` opt-in).
+- WHY: round kal7 on AFLW2000-3D real photos (pre-registered, split by file name, B held out): the crop reader matches
+  the full-image reader (caught 84.6 vs 86.5 %, false-above 0.5 vs 0.5 %, sd 4.76 vs 4.73 deg) and the hybrid equals
+  the full reader while filling its misses; on proxies the crop reads long hair at 35-45 deg 20/20 vs 1/14.
+  The full-image band reproduced on the new split (+11.56 vs +11.5). Default behaviour unchanged until the owner
+  accepts the amendment.
+
 ## Unreleased — proxy calibration (branch claude-pic-d/proksi-kalibrasi-pose)
 - `proxycal` + `scripts/proxy/` (render_grid, measure_grid, evaluate_holdout): calibrate the head-pose estimator on CC0
   mannequins (Blender Human Base Meshes) rendered at known camera elevation, head bow and yaw.
