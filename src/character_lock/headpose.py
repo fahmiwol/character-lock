@@ -23,10 +23,22 @@ def angles_from_matrix(m):
     return float(pitch), float(yaw), float(roll)
 
 
-def pitch_cell(pitch, baseline, band=15.0):
-    """Relative pitch: camera above the face -> positive -> 'atas'; camera below -> 'bawah'."""
+# Calibrated 2026-12-21 on AFLW2000-3D (n=1012 near-frontal, split half/half): the estimator reads
+# camera-above tilt at slope ~0.79 (camera-below ~1.06), so a true 15 deg from above reads about +11.5.
+# Held-out half: true-above caught 84% (vs 60% at +15), false-above 9% (vs 3%). Per-image error is about
+# +-5 deg in true angle, so readings near the band still need a human look. Reproduce with
+# scripts/calibrate_pitch.py.
+UP_BAND_CALIBRATED = 11.5
+
+
+def pitch_cell(pitch, baseline, band=15.0, band_up=None):
+    """Relative pitch: camera above the face -> positive -> 'atas'; camera below -> 'bawah'.
+
+    `band_up` sets the upper threshold separately (use UP_BAND_CALIBRATED); default keeps the old symmetric rule.
+    """
     rel = pitch - baseline
-    return "atas" if rel > band else "bawah" if rel < -band else "datar"
+    up = band if band_up is None else band_up
+    return "atas" if rel > up else "bawah" if rel < -band else "datar"
 
 
 class HeadPose:
