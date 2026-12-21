@@ -35,3 +35,41 @@ def test_cli_round_trip_and_refusal(tmp_path, capsys):
         raise AssertionError("stitch onto another base must be refused")
     except ValueError as e:
         assert "base" in str(e)
+
+
+def _setup(tmp_path):
+    rng = np.random.default_rng(2)
+    img = rng.integers(0, 256, (600, 400, 3), dtype=np.uint8); img[200:420, 120:280] = (150, 175, 225)
+    base = tmp_path / "base.png"; cv2.imwrite(str(base), img)
+    d = tmp_path / "patch"
+    assert main(["patch-crop", "--image", str(base), "--box", "150,240,250,380", "--out", str(d)]) == 0
+    edited = tmp_path / "edited.png"; cv2.imwrite(str(edited), cv2.imread(str(d / "crop.png")))
+    return d, edited
+
+
+def test_cli_exit_code_clean_is_zero(tmp_path):
+    d, edited = _setup(tmp_path)
+    assert main(["patch-stitch", "--spec", str(d / "spec.json"), "--edited", str(edited), "--out", str(tmp_path / "o.png")]) == 0
+
+
+def test_cli_exit_code_is_one_when_a_pixel_outside_the_zone_changed(tmp_path, monkeypatch):
+    import character_lock.patch as P
+    d, edited = _setup(tmp_path)
+    real = P.stitch
+    def leaky(base, *a, **k):
+        out = real(base, *a, **k); out[3, 3] ^= 5; return out
+    monkeypatch.setattr(P, "stitch", leaky)
+    assert main(["patch-stitch", "--spec", str(d / "spec.json"), "--edited", str(edited), "--out", str(tmp_path / "o.png")]) == 1
+
+
+def test_cli_exit_code_is_one_when_the_report_has_an_error(tmp_path, monkeypatch):
+    import character_lock.face as F
+    d, edited = _setup(tmp_path)
+    out_path = str(tmp_path / "o.png"); real = F.read_image
+    def bad_readback(p):
+        img = real(p)
+        if p == out_path:
+            img = img.copy(); img[0, 0] ^= 1                       # written file does not read back identical
+        return img
+    monkeypatch.setattr(F, "read_image", bad_readback)
+    assert main(["patch-stitch", "--spec", str(d / "spec.json"), "--edited", str(edited), "--out", out_path]) == 1

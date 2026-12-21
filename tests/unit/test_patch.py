@@ -236,3 +236,12 @@ def test_heal_softens_the_line_edges():
     colour_only = stitch(img, edited, spec, colour_match=False, mode="add-ink", heal=True, heal_sigma=0)
     grad = lambda o: np.abs(np.diff(o.astype(int).sum(axis=2), axis=1))[150:250, 150:250].max()
     assert grad(soft) < 0.8 * grad(colour_only)                          # the blur, not the recolouring, softens
+
+
+def test_alpha_is_exactly_zero_one_pixel_beyond_the_feather():
+    from character_lock.patch import alpha_for
+    m = np.zeros((200, 200), np.uint8); m[80:120, 80:120] = 255
+    f = 6
+    a = alpha_for(m, f)
+    assert a[100, 120 + f] >= 0 and a[100, 121 + f] == 0 and a[100, 80 - f - 2] == 0   # nothing beyond feather + 1
+    assert a[100, 120 + f // 2] > 0                                                      # but the feather is there
