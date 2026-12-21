@@ -65,3 +65,15 @@ Mutation check (21 Dec 2026): 13 mutants of the rules, all killed.
   taken; small re-render noise below 8 levels is damped; rounding never lightens a pixel).
 - One attempt is not studio grade: make 3 independent candidates per image from the same crop and choose by eye
   with the stitch report beside each.
+
+## Round 3-4 (21 Dec 2026): free local editor and healed ink
+
+- Three arms on the same zones and gates: closed editor (round 2), free local FLUX.2 klein 4B via stable-diffusion.cpp
+  (`scripts/editors/sdcpp_edit.py`), hosted studio (not run: it trains on uploads by default). All 9 stitched
+  candidates had 0 pixels changed outside the zone.
+- The local editor drew the requested geometric motif; the closed editor drew an organic spray. Local: 60-117 s
+  per candidate, free, private.
+- New ink looked new because it was razor-sharp and neutral grey, not because it was darker (`ink_match`: new
+  28-42 vs old 55-57 levels). `--heal` recolours new ink along the darkest 30 % of the old ink (line ink, washes
+  excluded) and blurs 0.5 px. Failed variant first: colour from all old ink + 0.9 px blur erased 1-px lines and
+  turned the motif teal.
