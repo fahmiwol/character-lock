@@ -173,6 +173,65 @@ def cmd_pose(a):
     return 0
 
 
+def _body(a, img):
+    import os
+    from .marks import Pose
+    pose = Pose(a.pose or os.path.join(os.environ.get("CHARACTER_LOCK_MODELS", "models"), "pose_landmarker_full.task"),
+                segmentation=True)
+    return pose.body(img)
+
+
+def cmd_reshape_slim(a):
+    """Slim arms/hips/legs with a monotone remap; refuses (exit 1) if the map folds or touches the head rows."""
+    import cv2
+    import numpy as np
+    from .face import read_image
+    from .reshape import apply_map, is_monotone, slim_map
+    img = read_image(a.image)
+    got = _body(a, img)
+    if got is None:
+        print(json.dumps({"error": "no body pose found"})); return 2
+    kp, mask = got
+    try:
+        src_x, info = slim_map(img.shape, kp, mask, k_arm=a.arm, k_hip=a.hip, k_leg=a.leg, k_shoulder=a.shoulder)
+    except ValueError as e:
+        print(json.dumps({"error": str(e)})); return 2
+    rep = {"image": a.image, "out": a.out, "k_arm": a.arm, "k_hip": a.hip, "k_leg": a.leg, "k_shoulder": a.shoulder, **info,
+           "monotone": is_monotone(src_x)}
+    if not rep["monotone"]:
+        rep["error"] = "map folds: lower the strengths"
+        print(json.dumps(rep)); return 1
+    out = apply_map(img, src_x)
+    rep["head_rows_changed_px"] = int((out[:info["face_rows"]] != img[:info["face_rows"]]).any(axis=2).sum())
+    rep["changed_px"] = int((out != img).any(axis=2).sum())
+    if rep["head_rows_changed_px"]:
+        rep["error"] = "head rows changed"
+        print(json.dumps(rep)); return 1
+    cv2.imwrite(a.out, out)
+    if not np.array_equal(read_image(a.out), out):
+        rep["error"] = "written file does not read back identical"; print(json.dumps(rep)); return 1
+    with open(a.out + ".reshape.json", "w", encoding="utf-8") as f:
+        json.dump(rep, f, indent=1)
+    print(json.dumps(rep)); return 0
+
+
+def cmd_body_zone(a):
+    """Waist-to-calf zone mask (arms excluded) for a generative body edit; feed it to patch-crop --mask."""
+    import cv2
+    from .face import read_image
+    from .reshape import body_zone
+    img = read_image(a.image)
+    got = _body(a, img)
+    if got is None:
+        print(json.dumps({"error": "no body pose found"})); return 2
+    kp, mask = got
+    z = body_zone(img.shape, kp, mask, top=a.top, arm_band=a.arm_band)
+    cv2.imwrite(a.out, z)
+    rows = z.any(axis=1).nonzero()[0]
+    print(json.dumps({"out": a.out, "rows": [int(rows.min()), int(rows.max())] if len(rows) else None,
+                      "px": int((z > 0).sum())})); return 0
+
+
 def cmd_patch_crop(a):
     """Step 1 of a local fix: crop + zone mask + spec for an external image editor."""
     import os
@@ -288,8 +347,16 @@ def main(argv=None):
     p.add_argument("--strength", default="1", help="scale of the change, or 'match' = fade new ink to the old ink level")
     p.add_argument("--heal", action="store_true", help="new ink takes the colour of the existing ink and a slight blur")
     p.add_argument("--heal-sigma", type=float, default=0.5)
+    p = sub.add_parser("reshape-slim", help="slim arms/hips/legs with a monotone remap (face rows untouched)")
+    p.add_argument("--image", required=True); p.add_argument("--out", required=True); p.add_argument("--pose")
+    p.add_argument("--arm", type=float, default=0.86, help="remaining fraction of the arm's outer half-width")
+    p.add_argument("--hip", type=float, default=0.93); p.add_argument("--leg", type=float, default=1.0)
+    p.add_argument("--shoulder", type=float, default=1.0, help="narrow the shoulder line toward the centre")
+    p = sub.add_parser("body-zone", help="waist-to-calf zone mask with arms excluded, for patch-crop --mask")
+    p.add_argument("--image", required=True); p.add_argument("--out", required=True); p.add_argument("--pose")
+    p.add_argument("--top", type=float, default=0.38); p.add_argument("--arm-band", type=float, default=0.035)
     a = ap.parse_args(argv)
-    return {"lock": cmd_lock, "verify": cmd_verify, "build": cmd_build, "score": cmd_score, "video": cmd_video, "marks": cmd_marks, "coverage": cmd_coverage, "pose": cmd_pose, "patch-crop": cmd_patch_crop, "patch-stitch": cmd_patch_stitch}[a.cmd](a) or 0
+    return {"reshape-slim": cmd_reshape_slim, "body-zone": cmd_body_zone, "lock": cmd_lock, "verify": cmd_verify, "build": cmd_build, "score": cmd_score, "video": cmd_video, "marks": cmd_marks, "coverage": cmd_coverage, "pose": cmd_pose, "patch-crop": cmd_patch_crop, "patch-stitch": cmd_patch_stitch}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":
