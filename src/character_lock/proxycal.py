@@ -300,16 +300,17 @@ def invert(curve, measured):
     return float(np.interp(measured, xs, ys))
 
 
-def relative_pairs(rows, truth="pitch_true_axis", where=lambda r: True):
+def relative_pairs(rows, truth="pitch_true_axis", where=lambda r: True, reading="pitch_raw"):
     """(true - true at the variant's frontal render, raw - raw at it) for detected rows.
 
     Both sides must be relative: the measured side is baselined on the frontal render, so the truth side must be
     too. Pre-registered round kal2 (2026-12-21) compared relative readings to ABSOLUTE axis truth; the per-lens
-    off-axis offset (5-18 deg) then landed in the residual (sd 4.7 deg) and K1 failed for that reason alone."""
-    base = {r["variant"]: (r["pitch_raw"], r[truth]) for r in rows
-            if r["elev"] == 0 and r["bow"] == 0 and r["yaw"] == 0 and r.get("pitch_raw") is not None}
-    return [(r[truth] - base[r["variant"]][1], r["pitch_raw"] - base[r["variant"]][0])
-            for r in rows if r["variant"] in base and r.get("pitch_raw") is not None and where(r)]
+    off-axis offset (5-18 deg) then landed in the residual (sd 4.7 deg) and K1 failed for that reason alone.
+    `reading` names the estimator field (MediaPipe "pitch_raw", OpenVINO "ov_pitch")."""
+    base = {r["variant"]: (r[reading], r[truth]) for r in rows
+            if r["elev"] == 0 and r["bow"] == 0 and r["yaw"] == 0 and r.get(reading) is not None}
+    return [(r[truth] - base[r["variant"]][1], r[reading] - base[r["variant"]][0])
+            for r in rows if r["variant"] in base and r.get(reading) is not None and where(r)]
 
 
 def ray_relative(rel_reading, face_y, face_y_base, vfov_deg):
@@ -317,3 +318,12 @@ def ray_relative(rel_reading, face_y, face_y_base, vfov_deg):
     ray pitch = axis pitch - off-axis angle of the face (face above the image centre -> camera looks up at it).
     Needs the vertical field of view (render: lens + sensor; photo: EXIF, else unknown -> do not correct)."""
     return rel_reading - (off_axis_angle(face_y, vfov_deg) - off_axis_angle(face_y_base, vfov_deg))
+
+
+def best_sign(values, truth):
+    """The sign s in {+1, -1} that minimises the mean absolute error of s*value against truth (estimators differ
+    in their pitch sign convention; the sign is fixed on the tune set and frozen)."""
+    v = np.asarray(values, float); t = np.asarray(truth, float)
+    if len(v) == 0 or len(v) != len(t):
+        raise ValueError("need paired, non-empty values")
+    return 1 if np.abs(v - t).mean() <= np.abs(-v - t).mean() else -1
