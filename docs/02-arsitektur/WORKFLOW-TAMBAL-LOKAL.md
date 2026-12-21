@@ -1,0 +1,58 @@
+# Local patch workflow (crop -> external edit -> stitch back)
+
+Use this when ONE small zone of an approved image is wrong (a faint tattoo part, a misplaced mark, a smudge) and the
+rest of the image must stay exactly as approved. Regenerating the whole image re-rolls the face, the pose and every
+other mark; a local patch cannot touch them.
+
+Pattern: "inpaint crop and stitch" (ComfyUI Inpaint Crop & Stitch nodes and similar). Image-editor masks are only
+hints: masked edits of current editors may repaint the whole frame, so stitching is done here, outside the editor,
+and the result is proven pixel by pixel.
+
+## Runtime
+
+| Part | What | Where |
+|---|---|---|
+| `character_lock.patch` | crop, alpha, stitch (delta transfer), verify, ink, sternum zone | this repo |
+| `character-lock patch-crop` | step 1 CLI | `src/character_lock/cli.py` |
+| `character-lock patch-stitch` | step 3 CLI, exit 1 if anything outside the zone changed | same |
+| Pose model (optional) | MediaPipe `pose_landmarker_full.task`, only for automatic body zones | owner's model folder |
+| Editor | any image editor that returns the crop at the same aspect (tested: Codex `image_gen`, 2:3) | outside |
+
+Requirements: Python >= 3.10, numpy, opencv-python, pillow; mediapipe only for `--pose`.
+
+## Runflow
+
+1. **Pin the base.** The approved image is the base. `patch-crop` stores its sha256; `patch-stitch` refuses any other
+   image (a patch cannot land on the wrong version).
+2. **Zone.** `--box x0,y0,x1,y1`, `--mask zone.png`, or a body zone from pose keypoints (`sternum_box`, shoulder span
+   and torso length fractions). `--shape triangle` for downward sternum motifs. `--skin-only` cuts the zone to visible
+   skin (skin hull, ink inside it counts as skin): fabric, hair and background inside the box stay byte-identical,
+   and a motif that runs under clothing ends at the fabric edge.
+3. **Check `guide.png` by eye before sending.** Keypoint zones are anchored on the shoulder midline; in three-quarter
+   views that midline is shifted by perspective (21 Dec 2026: 36 px at 1024 px width). Fix with `--box`; a midline cue
+   such as a pendant on a necklace is a good anchor.
+4. **Crop.** Padded box snapped to the editor's aspect (`--aspect 1:1 | 2:3 | 3:2`), upscaled to `--target` so the
+   editor draws at full detail. Outputs `crop.png`, `crop_mask.png`, `guide.png` (zone outline), `zone_mask.png`,
+   `spec.json`.
+5. **Edit (external).** Send `crop.png` + `guide.png` + motif references. One attempt per image; the brief says what
+   may change inside the outline and what must not change (sides of asymmetric marks in IMAGE terms).
+6. **Stitch.** `out = base + alpha * (down(edited) - down(crop))`, alpha = feathered zone (feather 6 % of zone size).
+   Unchanged editor output returns the base exactly; resampling loss cancels. Colour drift of the editor is measured on
+   the crop ring outside the zone and subtracted (`--no-colour-match` to turn off).
+7. **Verify (automatic).** `outside_changed_px` must be 0 (exit code 1 otherwise); the written PNG is read back and
+   compared. Report also: `inside_mean_abs`, `seam_mean_abs`, ink before/after in the zone (`dark_ratio`,
+   `colour_ratio`, `ink_edges`, same measures as the marks gate).
+8. **Eye review by the owner.** Machine checks prove the patch stayed in its zone; they do not prove the motif is
+   right. The owner approves or rejects; the base stays the approved version until then.
+
+## Guarantees and limits
+
+- Faces outside a body zone are untouched, so face/identity scores cannot change.
+- Seam quality depends on the editor keeping lighting; `seam_mean_abs` reports it, the owner judges it.
+- Pose-keypoint zones were set on two development images; they are a starting point, not a measurement.
+
+## Tests
+
+`tests/unit/test_patch.py`, `tests/unit/test_patch_cli.py`: identity, outside unchanged under full repaint, planted
+leak detected, refusal of another base and wrong aspect, colour drift removed, skin-only keeps fabric, CLI round trip.
+Mutation check (21 Dec 2026): 10 mutants of the rules, all killed.

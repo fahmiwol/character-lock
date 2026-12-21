@@ -173,6 +173,65 @@ def cmd_pose(a):
     return 0
 
 
+def cmd_patch_crop(a):
+    """Step 1 of a local fix: crop + zone mask + spec for an external image editor."""
+    import os
+    import cv2
+    from .face import read_image
+    from .patch import crop, sternum_box, zone_mask
+    img = read_image(a.image)
+    if a.mask:
+        m = cv2.imread(a.mask, cv2.IMREAD_GRAYSCALE)
+    else:
+        if a.box:
+            box = [int(v) for v in a.box.split(",")]
+        else:
+            from .marks import Pose
+            pose = Pose(a.pose or os.path.join(os.environ.get("CHARACTER_LOCK_MODELS", "models"), "pose_landmarker_full.task"))
+            kp = pose.keypoints(img)
+            if kp is None:
+                print(json.dumps({"error": "no body pose found; pass --box or --mask"})); return 2
+            geo = {k: v for k, v in {"half_width": a.half_width, "top": a.top, "bottom": a.bottom}.items() if v is not None}
+            box = list(sternum_box(kp, img.shape, **geo))
+        m = zone_mask(img.shape, box, a.shape)
+    asp = tuple(int(v) for v in a.aspect.split(":"))
+    c, cm, spec = crop(img, m, aspect=asp, target_long=a.target, pad=a.pad, feather_px=a.feather, skin_only=a.skin_only)
+    os.makedirs(a.out, exist_ok=True)
+    cv2.imwrite(os.path.join(a.out, "crop.png"), c); cv2.imwrite(os.path.join(a.out, "crop_mask.png"), cm)
+    cv2.imwrite(os.path.join(a.out, "zone_mask.png"), m)
+    guide = c.copy(); cnt, _ = cv2.findContours((cm > 0).astype(np.uint8), cv2.RETR_EXTERNAL, cv2.CHAIN_APPROX_SIMPLE)
+    cv2.drawContours(guide, cnt, -1, (0, 0, 255), max(2, c.shape[1] // 300))
+    cv2.imwrite(os.path.join(a.out, "guide.png"), guide)
+    public = {k: v for k, v in spec.items() if not k.startswith("_")}
+    public["base_image"] = os.path.abspath(a.image)
+    json.dump(public, open(os.path.join(a.out, "spec.json"), "w", encoding="utf-8"), indent=1)
+    print(json.dumps(public))
+    return 0
+
+
+def cmd_patch_stitch(a):
+    """Step 3 of a local fix: stitch the edited crop back; refuses another base; proves the outside is unchanged."""
+    import os
+    import cv2
+    from .face import read_image
+    from .patch import ink, rebuild_spec, stitch, verify
+    d = os.path.dirname(os.path.abspath(a.spec))
+    public = json.load(open(a.spec, encoding="utf-8"))
+    base = read_image(a.base or public["base_image"])
+    m = cv2.imread(os.path.join(d, "zone_mask.png"), cv2.IMREAD_GRAYSCALE)
+    spec = rebuild_spec(base, m, public)
+    out = stitch(base, read_image(a.edited), spec, colour_match=not a.no_colour_match)
+    rep = verify(base, out, spec)
+    rep["ink_before"] = ink(base, spec["_effective"]); rep["ink_after"] = ink(out, spec["_effective"])
+    rep["edited"] = os.path.abspath(a.edited); rep["out"] = os.path.abspath(a.out)
+    cv2.imwrite(a.out, out)
+    if read_image(a.out).tobytes() != out.tobytes():
+        rep["error"] = "written file does not read back identical"
+    json.dump(rep, open(os.path.splitext(a.out)[0] + ".patch.json", "w", encoding="utf-8"), indent=1)
+    print(json.dumps(rep))
+    return 0 if rep["outside_changed_px"] == 0 and "error" not in rep else 1
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="character-lock"); sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("lock"); p.add_argument("--root", required=True); p.add_argument("--out", required=True)
@@ -204,8 +263,21 @@ def main(argv=None):
                    help="full = calibrated full-image reading (default); hybrid = full, else YuNet crop (amendment kal7)")
     p.add_argument("--band-up", type=float); p.add_argument("--band-up-mpc", type=float)
     p.add_argument("target", nargs="+")
+    p = sub.add_parser("patch-crop", help="local fix step 1: crop a body zone for an external image editor")
+    p.add_argument("--image", required=True); p.add_argument("--out", required=True)
+    p.add_argument("--box", help="x0,y0,x1,y1 in pixels"); p.add_argument("--mask", help="zone mask PNG (white = zone)")
+    p.add_argument("--pose", help="pose_landmarker task file (zone from keypoints when no --box/--mask)")
+    p.add_argument("--shape", choices=["rect", "triangle"], default="rect")
+    p.add_argument("--aspect", default="1:1", help="aspect the editor outputs: 1:1, 2:3 or 3:2")
+    p.add_argument("--target", type=int, default=1024); p.add_argument("--pad", type=float, default=0.25)
+    p.add_argument("--feather", type=int)
+    p.add_argument("--skin-only", action="store_true", help="edit visible skin only; fabric/hair stay byte-identical")
+    p.add_argument("--top", type=float); p.add_argument("--bottom", type=float); p.add_argument("--half-width", type=float)
+    p = sub.add_parser("patch-stitch", help="local fix step 3: stitch the edited crop back, outside the zone untouched")
+    p.add_argument("--spec", required=True); p.add_argument("--edited", required=True); p.add_argument("--out", required=True)
+    p.add_argument("--base", help="default: base_image recorded in the spec"); p.add_argument("--no-colour-match", action="store_true")
     a = ap.parse_args(argv)
-    return {"lock": cmd_lock, "verify": cmd_verify, "build": cmd_build, "score": cmd_score, "video": cmd_video, "marks": cmd_marks, "coverage": cmd_coverage, "pose": cmd_pose}[a.cmd](a) or 0
+    return {"lock": cmd_lock, "verify": cmd_verify, "build": cmd_build, "score": cmd_score, "video": cmd_video, "marks": cmd_marks, "coverage": cmd_coverage, "pose": cmd_pose, "patch-crop": cmd_patch_crop, "patch-stitch": cmd_patch_stitch}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":
