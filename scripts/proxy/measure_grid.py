@@ -26,8 +26,10 @@ def measure_dir(d, hp, pose):
     import cv2
     import mediapipe as mp
     rows = []
-    for line in open(os.path.join(d, "truth.jsonl"), encoding="utf-8"):
-        t = json.loads(line)
+    truth, dropped = pc.dedupe_last([json.loads(l) for l in open(os.path.join(d, "truth.jsonl"), encoding="utf-8")])
+    if dropped:
+        print(f"warning: {d}: {dropped} duplicate truth rows (re-render); kept the last of each", file=sys.stderr)
+    for t in truth:
         img = cv2.imread(os.path.join(d, t["f"]))
         if img is None:
             continue
@@ -37,7 +39,8 @@ def measure_dir(d, hp, pose):
         if "pitch_true_axis" not in t:  # renders made before the field existed used the default aim
             t["pitch_true_axis"] = round(pc.true_pitch_axis(t["elev"], t["bow"], t["yaw"], t["dist"], t.get("aim_drop", 0.35)), 3)
         rows.append({**t, "pitch_raw": round(ps[0][0], 3) if ps else None, "yaw_raw": round(ps[0][1], 3) if ps else None,
-                     "n_faces": len(ps), "torso_ratio": pc.torso_ratio(pr.pose_landmarks[0] if pr.pose_landmarks else None)})
+                     "n_faces": len(ps), "torso_ratio": pc.torso_ratio(pr.pose_landmarks[0] if pr.pose_landmarks else None),
+                     "ear_shoulder": pc.ear_shoulder_ratio(pr.pose_landmarks[0] if pr.pose_landmarks else None)})
     return rows
 
 
@@ -83,7 +86,8 @@ def main():
     rec = pc.calibration_record("mediapipe-face-landmarker", sha256(face_model),
                                 {"asset": "blender-human-base-meshes", "sha256": a.asset_sha256,
                                  "variants": sorted(report["variants"])}, report,
-                                extra={"n_renders": len(allrows), "holdout_frac": a.holdout, "seed": a.seed})
+                                extra={"n_renders": len(allrows), "holdout_frac": a.holdout, "seed": a.seed,
+                                       "mediapipe": __import__("mediapipe").__version__, "python": sys.version.split()[0]})
     out = os.path.join(a.dirs[0], "calibration.json")
     pc.save_record(rec, out)
     print(json.dumps({k: v for k, v in report.items() if k != "variants"}, indent=1))

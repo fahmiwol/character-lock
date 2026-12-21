@@ -182,3 +182,16 @@ def test_analyse_can_use_axis_truth():
     rep = pc.analyse(rows, truth="pitch_true_axis")
     assert rep["truth"] == "pitch_true_axis"
     assert rep["fits"]["camera_above"]["slope"] > 0.83   # the axis truth spans a narrower range than the ray
+
+
+def test_ear_shoulder_ratio_needs_visible_ears_and_shoulders():
+    lm = _lm()
+    lm[7] = {"x": 0.47, "y": 0.18, "visibility": 0.9}; lm[8] = {"x": 0.53, "y": 0.18, "visibility": 0.9}
+    assert pc.ear_shoulder_ratio(lm) == pytest.approx((0.30 - 0.18) / 0.34)
+    lm[7]["visibility"] = 0.1
+    assert pc.ear_shoulder_ratio(lm) is None
+
+
+def test_dedupe_keeps_the_last_row_per_name():
+    rows, dropped = pc.dedupe_last([{"f": "a", "v": 1}, {"f": "b", "v": 1}, {"f": "a", "v": 2}])
+    assert dropped == 1 and {r["f"]: r["v"] for r in rows} == {"a": 2, "b": 1}

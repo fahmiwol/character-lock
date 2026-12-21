@@ -73,7 +73,7 @@ def fit_slope(x, y, n_boot=2000, seed=0):
         boots.append(np.polyfit(x[i], y[i], 1)[0])
     lo, hi = (np.percentile(boots, [2.5, 97.5]) if boots else (float("nan"), float("nan")))
     return {"n": int(len(x)), "slope": round(float(k), 4), "intercept": round(float(c), 3),
-            "resid_sd": round(float(res.std(ddof=1)) if len(x) > 2 else 0.0, 3),
+            "resid_sd": round(float(np.sqrt((res ** 2).sum() / (len(x) - 2))) if len(x) > 2 else 0.0, 3),  # 2 params
             "ci95": [round(float(lo), 4), round(float(hi), 4)]}
 
 
@@ -93,6 +93,28 @@ def torso_ratio(landmarks, vis_min=VIS_MIN):
     sh = (pts[11][0] + pts[12][0]) / 2; hip = (pts[23][0] + pts[24][0]) / 2
     w = float(np.linalg.norm(pts[11][0] - pts[12][0]))
     return None if w <= 1e-6 else float(np.linalg.norm(hip - sh) / w)
+
+
+def ear_shoulder_ratio(landmarks, vis_min=VIS_MIN):
+    """Vertical image distance ear-mid -> shoulder-mid over shoulder width (Pose Landmarker 7, 8, 11, 12).
+    Ears sit near the head-bow pivot, so a bow barely moves them while a higher camera shortens the neck in the
+    image (panel 2026-12-21, Fable). Works on head-and-shoulders frames, unlike torso_ratio. None if not seen."""
+    if not landmarks or len(landmarks) < 13:
+        return None
+    pts = {i: _pt(landmarks, i) for i in (7, 8, 11, 12)}
+    if min(v for _, v in pts.values()) < vis_min:
+        return None
+    ear = (pts[7][0] + pts[8][0]) / 2; sh = (pts[11][0] + pts[12][0]) / 2
+    w = float(np.linalg.norm(pts[11][0] - pts[12][0]))
+    return None if w <= 1e-6 else float((sh[1] - ear[1]) / w)
+
+
+def dedupe_last(rows, key="f"):
+    """truth.jsonl is appended; a re-render repeats names. Keep the last row per name and report how many dropped."""
+    seen = {}
+    for r in rows:
+        seen[r[key]] = r
+    return list(seen.values()), len(rows) - len(seen)
 
 
 def detection_limit(rows):
