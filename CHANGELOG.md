@@ -39,3 +39,6 @@ Format: semver, tiap entri menulis WHY.
 - `view.py` cells renamed by facing direction in the image (hadap-kiri / hadap-kanan).
 - WHY: the 5-point pitch index is blind to from-above/below (ratios survive vertical foreshortening): a clear from-below shot read level, so the earlier claim "generator produced level pitch" was an instrument error. 3D pose separates it (-45..-49 deg relative from below). A subject looking up INTO a high camera is still a frontal face.
 - Round-table input applied: 3-state verdict (match / no match / cannot judge), face-size pre-gate (eye distance >= 40 px), |yaw| > 60 -> markers + owner eye.
+
+## 2026-12-21 — v0.7.0
+- headpose: separate calibrated upper band `UP_BAND_CALIBRATED = 11.5` and `pitch_cell(..., band_up=)`. WHY: the estimator under-reads camera-above tilt (slope 0.79 on AFLW2000-3D); at +15 only 60% of true from-above faces landed in the "atas" cell, at +11.5 84% (held-out half, false-above 3% -> 9%). Default behaviour unchanged. Script `scripts/calibrate_pitch.py`, method note in METHOD-360.md.

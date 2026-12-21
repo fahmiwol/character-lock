@@ -77,3 +77,19 @@ eye alone. Each layer below names the science it comes from, what is measured, a
 3. Proportion ratios from pose on T0 references.
 4. Body-surface tattoo map (CC0 body) → computed visibility.
 5. Skin ΔE; video physiology gates.
+
+## Calibrating the pitch bands (2026-12-21)
+The Face Landmarker matrix under-reads tilt when the camera is above the face. Measured on AFLW2000-3D
+(public research set, non-commercial licence; not redistributed here), near-frontal faces (|yaw|<25, |roll|<20),
+n=1012, split half/half:
+
+| side | slope (read / true) | true 15 deg reads as |
+|---|---|---|
+| camera above | 0.79 | +11.5 relative |
+| camera below | 1.06 | -15.5 relative |
+
+Held-out half, "from above" cell: threshold +15 caught 60% of true-above faces (3% false), +11.5 caught 84%
+(9% false), accuracy 87% -> 89%. Per-image error is about +-5 deg in true angle, so a reading within a few degrees
+of the band is "edge" and needs a human look. Use `pitch_cell(..., band_up=UP_BAND_CALIBRATED)`.
+Reproduce: `python scripts/calibrate_pitch.py <AFLW2000 folder> <face_landmarker.task> out.json` (only reads .jpg/.mat;
+never run the dataset's bundled code). A cell's angle must come from this tool, never from a generator's own claim.
