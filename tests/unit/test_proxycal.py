@@ -195,3 +195,10 @@ def test_ear_shoulder_ratio_needs_visible_ears_and_shoulders():
 def test_dedupe_keeps_the_last_row_per_name():
     rows, dropped = pc.dedupe_last([{"f": "a", "v": 1}, {"f": "b", "v": 1}, {"f": "a", "v": 2}])
     assert dropped == 1 and {r["f"]: r["v"] for r in rows} == {"a": 2, "b": 1}
+
+
+def test_ratios_are_taken_in_pixels_not_normalised_units():
+    lm = _lm(sh_y=0.30, hip_y=0.60, sh_w=0.34)
+    # 1024 x 1536 portrait: height 0.30*1536 over width 0.34*1024
+    assert pc.torso_ratio(lm, size=(1024, 1536)) == pytest.approx(0.30 * 1536 / (0.34 * 1024))
+    assert pc.torso_ratio(lm, size=(1024, 1536)) == pytest.approx(1.5 * pc.torso_ratio(lm))

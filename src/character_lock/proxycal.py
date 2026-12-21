@@ -77,17 +77,19 @@ def fit_slope(x, y, n_boot=2000, seed=0):
             "ci95": [round(float(lo), 4), round(float(hi), 4)]}
 
 
-def _pt(lm, i):
+def _pt(lm, i, size=(1.0, 1.0)):
+    """Landmark i in PIXELS (MediaPipe x, y are normalised to width and height separately: on a 2:3 image a
+    ratio taken in normalised units is off by 1.5x; panel 2026-12-21, Neon)."""
     p = lm[i]
     get = (lambda k: p[k]) if isinstance(p, dict) else (lambda k: getattr(p, k))
-    return np.array([get("x"), get("y")]), float(get("visibility"))
+    return np.array([get("x") * size[0], get("y") * size[1]]), float(get("visibility"))
 
 
-def torso_ratio(landmarks, vis_min=VIS_MIN):
+def torso_ratio(landmarks, vis_min=VIS_MIN, size=(1.0, 1.0)):
     """Pose Landmarker 2D landmarks (33) -> |hip_mid - shoulder_mid| / shoulder width, or None if not seen."""
     if not landmarks or len(landmarks) < 25:
         return None
-    pts = {i: _pt(landmarks, i) for i in (11, 12, 23, 24)}
+    pts = {i: _pt(landmarks, i, size) for i in (11, 12, 23, 24)}
     if min(v for _, v in pts.values()) < vis_min:
         return None
     sh = (pts[11][0] + pts[12][0]) / 2; hip = (pts[23][0] + pts[24][0]) / 2
@@ -95,13 +97,13 @@ def torso_ratio(landmarks, vis_min=VIS_MIN):
     return None if w <= 1e-6 else float(np.linalg.norm(hip - sh) / w)
 
 
-def ear_shoulder_ratio(landmarks, vis_min=VIS_MIN):
+def ear_shoulder_ratio(landmarks, vis_min=VIS_MIN, size=(1.0, 1.0)):
     """Vertical image distance ear-mid -> shoulder-mid over shoulder width (Pose Landmarker 7, 8, 11, 12).
     Ears sit near the head-bow pivot, so a bow barely moves them while a higher camera shortens the neck in the
     image (panel 2026-12-21, Fable). Works on head-and-shoulders frames, unlike torso_ratio. None if not seen."""
     if not landmarks or len(landmarks) < 13:
         return None
-    pts = {i: _pt(landmarks, i) for i in (7, 8, 11, 12)}
+    pts = {i: _pt(landmarks, i, size) for i in (7, 8, 11, 12)}
     if min(v for _, v in pts.values()) < vis_min:
         return None
     ear = (pts[7][0] + pts[8][0]) / 2; sh = (pts[11][0] + pts[12][0]) / 2
