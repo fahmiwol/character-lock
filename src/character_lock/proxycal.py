@@ -310,3 +310,10 @@ def relative_pairs(rows, truth="pitch_true_axis", where=lambda r: True):
             if r["elev"] == 0 and r["bow"] == 0 and r["yaw"] == 0 and r.get("pitch_raw") is not None}
     return [(r[truth] - base[r["variant"]][1], r["pitch_raw"] - base[r["variant"]][0])
             for r in rows if r["variant"] in base and r.get("pitch_raw") is not None and where(r)]
+
+
+def ray_relative(rel_reading, face_y, face_y_base, vfov_deg):
+    """Turn a baseline-relative estimator reading (camera axes) into a relative reading of the eye->camera RAY:
+    ray pitch = axis pitch - off-axis angle of the face (face above the image centre -> camera looks up at it).
+    Needs the vertical field of view (render: lens + sensor; photo: EXIF, else unknown -> do not correct)."""
+    return rel_reading - (off_axis_angle(face_y, vfov_deg) - off_axis_angle(face_y_base, vfov_deg))

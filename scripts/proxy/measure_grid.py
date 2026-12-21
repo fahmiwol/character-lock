@@ -40,6 +40,7 @@ def measure_dir(d, hp, pose):
             t["pitch_true_axis"] = round(pc.true_pitch_axis(t["elev"], t["bow"], t["yaw"], t["dist"], t.get("aim_drop", 0.35)), 3)
         rows.append({**t, "pitch_raw": round(ps[0][0], 3) if ps else None, "yaw_raw": round(ps[0][1], 3) if ps else None,
                      "n_faces": len(ps), "img_wh": [img.shape[1], img.shape[0]],
+                     "nose_y": (round(float(pr.pose_landmarks[0][0].y), 5) if pr.pose_landmarks else None),
                      "torso_ratio": pc.torso_ratio(pr.pose_landmarks[0] if pr.pose_landmarks else None, size=(img.shape[1], img.shape[0])),
                      "ear_shoulder": pc.ear_shoulder_ratio(pr.pose_landmarks[0] if pr.pose_landmarks else None, size=(img.shape[1], img.shape[0])),
                      "vfov_deg": round(2 * __import__("math").degrees(__import__("math").atan(t.get("sensor_height", 24.0) / 2 / t["lens"])), 3)})

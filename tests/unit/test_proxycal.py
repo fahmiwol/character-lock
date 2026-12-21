@@ -222,3 +222,13 @@ def test_relative_pairs_baseline_both_sides_so_lens_offsets_cancel():
     assert np.allclose(sorted(pairs), sorted([(0.0, 0.0), (10.0, 10.0), (20.0, 20.0)] * 2))
     f = pc.fit_slope([a for a, _ in pairs], [b for _, b in pairs])
     assert f["slope"] == pytest.approx(1.0) and f["resid_sd"] == pytest.approx(0.0, abs=1e-9)
+
+
+def test_ray_relative_removes_the_off_axis_term():
+    # level camera aimed 0.35 m below the eyes from 1.6 m: axis pitch 12.34, ray pitch 0; the face sits
+    # 12.34 deg above the optical axis. A face at the image centre (base) has no off-axis term.
+    vf = 40.0
+    off = math.degrees(math.atan2(0.35, 1.6))
+    y = 0.5 - math.tan(math.radians(off)) / (2 * math.tan(math.radians(vf / 2)))
+    assert pc.off_axis_angle(y, vf) == pytest.approx(off)
+    assert pc.ray_relative(off, y, 0.5, vf) == pytest.approx(0.0, abs=1e-9)

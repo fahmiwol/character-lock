@@ -31,6 +31,9 @@ def args():
     p.add_argument("--dist", type=float, default=1.6)
     p.add_argument("--hair", default="none", choices=["none", "long"])
     p.add_argument("--res", type=int, default=768)
+    p.add_argument("--sensor-height", type=float, default=24.0,
+                   help="vertical sensor size (mm); 36 = full-frame portrait. kal2 used 24 (35 mm read as 52.5 FF)")
+    p.add_argument("--light-z", type=float, default=2.4, help="key light height (m); keep above the highest camera")
     p.add_argument("--aim-drop", type=float, default=0.35, help="aim this far below the eyes (m)")
     return p.parse_args(sys.argv[sys.argv.index("--") + 1:])
 
@@ -151,20 +154,20 @@ def main():
     bpy.context.active_object.data.materials.append(fm)
     bpy.ops.mesh.primitive_plane_add(size=20, location=(eye_c.x, 2.5, 5), rotation=(math.radians(90), 0, 0))
     bpy.context.active_object.data.materials.append(mat("dinding", (0.62, 0.62, 0.62), 0.8))
-    for loc, en, rot in [((0.8, -2.0, 2.4), 70, (55, 0, 20)), ((-1.2, -1.5, 1.8), 25, (60, 0, -35))]:
+    for loc, en, rot in [((0.8, -2.0, a.light_z), 70, (55, 0, 20)), ((-1.2, -1.5, a.light_z - 0.6), 25, (60, 0, -35))]:
         bpy.ops.object.light_add(type="AREA", location=(eye_c.x + loc[0], loc[1], loc[2]))
         L = bpy.context.active_object; L.data.energy = en; L.data.size = 2.0
         L.rotation_euler = tuple(math.radians(r) for r in rot)
     scene.world = bpy.data.worlds.new("w"); scene.world.use_nodes = True
     scene.world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.4
 
-    cd = bpy.data.cameras.new("kam"); cd.lens = a.lens; cd.sensor_fit = "VERTICAL"; cd.sensor_height = 24
+    cd = bpy.data.cameras.new("kam"); cd.lens = a.lens; cd.sensor_fit = "VERTICAL"; cd.sensor_height = a.sensor_height
     cam = bpy.data.objects.new("kam", cd); scene.collection.objects.link(cam); scene.camera = cam
     scene.render.engine = "BLENDER_EEVEE"
     scene.render.resolution_x, scene.render.resolution_y = a.res, int(a.res * 1.5)
     scene.render.image_settings.file_format = "PNG"
 
-    tag = f"{a.body}_l{int(a.lens)}_d{a.dist:g}_h{a.hair}"
+    tag = f"{a.body}_l{int(a.lens)}_d{a.dist:g}_h{a.hair}_s{int(a.sensor_height)}_a{a.aim_drop:g}"
     with open(os.path.join(out, "truth.jsonl"), "a", encoding="utf-8") as log:
         for elev, bow, yaw in parse_grid(a.grid):
             ec = set_bow(bow)
@@ -176,7 +179,7 @@ def main():
             scene.render.filepath = os.path.join(out, f)
             bpy.ops.render.render(write_still=True)
             log.write(json.dumps({"f": f, "variant": tag, "body": a.body, "lens": a.lens, "dist": a.dist,
-                                  "hair": a.hair, "aim_drop": a.aim_drop, "elev": elev, "bow": bow, "yaw": yaw,
+                                  "hair": a.hair, "aim_drop": a.aim_drop, "sensor_height": a.sensor_height, "light_z": a.light_z, "elev": elev, "bow": bow, "yaw": yaw,
                                   "pitch_true": round(true_pitch(elev, bow, yaw), 3),
                                   "pitch_true_axis": round(true_pitch_axis(elev, bow, yaw, a.dist, a.aim_drop), 3)}) + "\n")
             log.flush()
