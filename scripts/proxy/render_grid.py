@@ -34,6 +34,8 @@ def args():
     p.add_argument("--sensor-height", type=float, default=24.0,
                    help="vertical sensor size (mm); 36 = full-frame portrait. kal2 used 24 (35 mm read as 52.5 FF)")
     p.add_argument("--light-z", type=float, default=2.4, help="key light height (m); keep above the highest camera")
+    p.add_argument("--scene", default="studio", choices=["studio", "room"],
+                   help="studio: grey backdrop + checker floor (kal1-kal4); room: walls, door, shelf, windows, table")
     p.add_argument("--aim-drop", type=float, default=0.35, help="aim this far below the eyes (m)")
     return p.parse_args(sys.argv[sys.argv.index("--") + 1:])
 
@@ -154,6 +156,41 @@ def main():
     bpy.context.active_object.data.materials.append(fm)
     bpy.ops.mesh.primitive_plane_add(size=20, location=(eye_c.x, 2.5, 5), rotation=(math.radians(90), 0, 0))
     bpy.context.active_object.data.materials.append(mat("dinding", (0.62, 0.62, 0.62), 0.8))
+    if a.scene == "room":
+        # Structured room: straight vertical and horizontal edges (door, shelf, windows, baseboards, table) so that
+        # a single-image camera calibrator (GeoCalib) has the cues it uses in real photos. Subject faces -Y; nothing
+        # is placed on the camera side (y < -0.5) except the side walls at x = +-1.9 (inside a 24-35 mm portrait frame).
+        X = eye_c.x
+        wood, frame = mat("kayu", (0.36, 0.24, 0.15), 0.6), mat("kusen", (0.92, 0.92, 0.9), 0.4)
+        side = mat("dinding_samping", (0.70, 0.66, 0.60), 0.85)
+        for sx in (-1.9, 1.9):
+            w = solid(f"dinding_{sx:+.0f}", (X + sx, -0.75, 2.5), (0.05, 3.25, 2.5)); w.data.materials.append(side)
+            b = solid(f"plint_{sx:+.0f}", (X + sx - 0.06 * (1 if sx > 0 else -1), -0.75, 0.06), (0.02, 3.25, 0.06))
+            b.data.materials.append(frame)
+            for wy in (-1.8, 0.6):  # window frames on the side walls
+                for dz, hz, dy, hy in ((0.9, 0.03, 0, 0.6), (2.1, 0.03, 0, 0.6), (1.5, 0.6, -0.6, 0.03),
+                                       (1.5, 0.6, 0.6, 0.03), (1.5, 0.6, 0, 0.02)):
+                    o = solid("jendela", (X + sx - 0.06 * (1 if sx > 0 else -1), wy + dy, dz), (0.03, hy, hz))
+                    o.data.materials.append(frame)
+        pb = solid("plint_belakang", (X, 2.44, 0.06), (1.9, 0.02, 0.06)); pb.data.materials.append(frame)
+        for dx, hx, dz, hz in ((0.75, 0.05, 1.05, 1.05), (1.55, 0.05, 1.05, 1.05), (1.15, 0.45, 2.12, 0.05)):  # door
+            o = solid("pintu", (X + dx, 2.42, dz), (hx, 0.05, hz)); o.data.materials.append(frame)
+        dp = solid("daun_pintu", (X + 1.15, 2.46, 1.03), (0.35, 0.02, 1.03)); dp.data.materials.append(wood)
+        for dx in (-1.6, -0.7):  # bookshelf sides
+            o = solid("rak", (X + dx, 2.2, 1.0), (0.03, 0.2, 1.0)); o.data.materials.append(wood)
+        for dz in (0.02, 0.5, 1.0, 1.5, 1.98):  # shelves
+            o = solid("rak", (X - 1.15, 2.2, dz), (0.45, 0.2, 0.02)); o.data.materials.append(wood)
+        for k, dz in enumerate((0.26, 0.76, 1.26)):  # books: vertical blocks
+            for j in range(6):
+                o = solid("buku", (X - 1.5 + 0.13 * j + 0.04 * k, 2.25, dz), (0.04, 0.12, 0.2 + 0.02 * ((j + k) % 3)))
+                o.data.materials.append(mat(f"buku{k}{j}", (0.2 + 0.12 * j % 0.6, 0.25 + 0.1 * k, 0.35), 0.7))
+        for dx, hx, dz, hz in ((-0.3, 0.45, 1.95, 0.02), (-0.3, 0.45, 1.25, 0.02), (-0.75, 0.02, 1.6, 0.36),
+                               (0.15, 0.02, 1.6, 0.36)):  # picture frame on the back wall
+            o = solid("bingkai", (X + dx, 2.45, dz), (hx, 0.02, hz)); o.data.materials.append(wood)
+        t = solid("meja", (X + 0.95, 0.9, 0.74), (0.4, 0.3, 0.02)); t.data.materials.append(wood)
+        for lx in (0.6, 1.3):
+            for ly in (0.65, 1.15):
+                o = solid("kaki_meja", (X + lx, ly, 0.36), (0.025, 0.025, 0.36)); o.data.materials.append(wood)
     for loc, en, rot in [((0.8, -2.0, a.light_z), 70, (55, 0, 20)), ((-1.2, -1.5, a.light_z - 0.6), 25, (60, 0, -35))]:
         bpy.ops.object.light_add(type="AREA", location=(eye_c.x + loc[0], loc[1], loc[2]))
         L = bpy.context.active_object; L.data.energy = en; L.data.size = 2.0
@@ -179,7 +216,7 @@ def main():
             scene.render.filepath = os.path.join(out, f)
             bpy.ops.render.render(write_still=True)
             log.write(json.dumps({"f": f, "variant": tag, "body": a.body, "lens": a.lens, "dist": a.dist,
-                                  "hair": a.hair, "aim_drop": a.aim_drop, "sensor_height": a.sensor_height, "light_z": a.light_z, "elev": elev, "bow": bow, "yaw": yaw,
+                                  "hair": a.hair, "aim_drop": a.aim_drop, "sensor_height": a.sensor_height, "light_z": a.light_z, "scene": a.scene, "elev": elev, "bow": bow, "yaw": yaw,
                                   "pitch_true": round(true_pitch(elev, bow, yaw), 3),
                                   "pitch_true_axis": round(true_pitch_axis(elev, bow, yaw, a.dist, a.aim_drop), 3)}) + "\n")
             log.flush()

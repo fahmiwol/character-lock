@@ -232,3 +232,19 @@ def test_ray_relative_removes_the_off_axis_term():
     y = 0.5 - math.tan(math.radians(off)) / (2 * math.tan(math.radians(vf / 2)))
     assert pc.off_axis_angle(y, vf) == pytest.approx(off)
     assert pc.ray_relative(off, y, 0.5, vf) == pytest.approx(0.0, abs=1e-9)
+
+
+def test_relative_pairs_reads_any_estimator_field():
+    rows = [{"variant": "v", "elev": 0, "bow": 0, "yaw": 0, "pitch_true_axis": 12.0, "ov_pitch": 4.0, "pitch_raw": None},
+            {"variant": "v", "elev": 30, "bow": 0, "yaw": 0, "pitch_true_axis": 40.0, "ov_pitch": 26.0, "pitch_raw": None}]
+    assert pc.relative_pairs(rows) == []  # MediaPipe missed both
+    pairs = pc.relative_pairs(rows, reading="ov_pitch")
+    assert pairs == [(0.0, 0.0), (28.0, 22.0)]
+
+
+def test_best_sign_picks_the_convention_with_smaller_error():
+    assert pc.best_sign([-10, -20, -30], [10, 20, 30]) == -1
+    assert pc.best_sign([11, 19, 31], [10, 20, 30]) == 1
+    import pytest
+    with pytest.raises(ValueError):
+        pc.best_sign([], [])

@@ -15,6 +15,13 @@ Format: semver, tiap entri menulis WHY.
   truth the estimator reads camera-above at slope 0.991; a frozen line passed on unseen variants (mean -0.38, sd
   1.67 deg) and the off-axis correction recovers the eye-camera ray (mean -0.22, sd 1.67). WHY it matters: the
   binding limit is face detection (20-40 deg with hair/body), not calibration. See docs/02-arsitektur/ARS-001-head-pose-calibration-on.md.
+- Rounds 4-6 (second estimators, each pre-registered; kal4 evaluator audited by Fable before the test set was read,
+  which caught a loader that silently skipped unmeasured folders): OpenVINO head-pose-estimation-adas-0001 reads
+  long-haired faces at 35-45 deg (14/14) but is too coarse (sd 7.0 deg, failed); GeoCalib fails in the plain studio
+  (MAE 13.8) and in a structured room (`--scene room`) holds to ~40 deg (under-reads ~0.15 x elevation) but collapses at
+  50-60 deg (failed). WHY the fix works: YuNet still finds the face where the landmarker's own detector does not, so
+  `measure_mp_crop.py` feeds the landmarker a fixed 1.6x YuNet crop; on 14 unseen variants (incl. the room) it read
+  20/20 long-haired renders at 35-45 deg with a frozen ray-relative line: mean +0.85, sd 1.46 deg (passed).
 
 ## 0.1.0 - 2026-12-19
 - Proyek dibuat dengan Standar Proyek Tiranyx v1 (profil ai).
