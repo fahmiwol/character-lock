@@ -77,3 +77,14 @@ Mutation check (21 Dec 2026): 13 mutants of the rules, all killed.
   28-42 vs old 55-57 levels). `--heal` recolours new ink along the darkest 30 % of the old ink (line ink, washes
   excluded) and blurs 0.5 px. Failed variant first: colour from all old ink + 0.9 px blur erased 1-px lines and
   turned the motif teal.
+
+## Round 5 (22 Dec 2026): changing the body shape
+
+- Goal: a slimmer silhouette matching an owner body reference, with face and tattoos untouched.
+- Failed: small open editor + full-body reference on a waist-to-calf crop drew a tiny full person inside the zone
+  (outside-zone change still 0: that gate proves containment, not content). Same editor without a reference, on a
+  full-body crop: coherent but barely slimmer.
+- Failed: zone starting at 62 % shoulder-to-hip and a 6 %-wide arm exclusion left a ghost of the old silhouette at
+  the tank-top sides and an old hem piece by the hand. Fixed with the zone starting at 38 % and a 3.5 % arm band.
+- Worked: closed editor on the full image (crop = whole frame at full resolution, `--target 1536 --aspect 2:3`), zone
+  stitched back; seam 6.8-7.8; owner approved.
