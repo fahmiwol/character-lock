@@ -5,7 +5,7 @@ judul: "Character playbook: idea -> character sheet -> gates -> harness -> runti
 status: draf
 cluster: harness
 dibuat: 2026-12-21
-diubah: 2026-12-21
+diubah: 2026-12-22
 ---
 
 # Character playbook (end to end)
@@ -46,6 +46,10 @@ Views: front, three-quarter left and right, profile left and right, back. Two wa
 **modest marks outfit** (tank top + shorts) so every tattoo and the body shape can be checked without nudity.
 One image per view, each generated from the T0 references (not chained from another generated image).
 
+**Body shape is a gate, not a detail.** Write the body in the bible with an owner-approved body reference (photos or
+renders of the intended proportions) and check every full-body sheet against it before handing it over. A sheet that
+got the tattoos right was still rejected as "too heavy" because nobody compared the silhouette with the canon.
+
 Generator choice (measured): for identity, a strong closed editor kept the face 24/24 (median 0.812) where an
 open 4B model kept it 5/24. For a body zone without the face, the free local open model drew the motif more
 faithfully than the closed editor. Route by job, not by brand.
@@ -62,6 +66,13 @@ faithfully than the closed editor. Route by job, not by brand.
 
 Local fix recipe for an added or faint tattoo part: zone `--shape kite --skin-only`, 3 independent candidates,
 stitch with `--mode add-ink --heal`, compare v-old | candidates in one sheet, owner picks.
+
+Body fix recipe (when only the silhouette is wrong): arms by a smooth monotone local warp from the outer side
+(tattoos are compressed, not redrawn; face rows unchanged), waist-to-calf by a strong closed editor given the base
+image plus the body reference, stitched back with `patch-stitch` on a zone that starts high enough to cover the
+torso sides and excludes the arms with a narrow band. A small open editor (4B) either ignores "slimmer" or, given a
+full-body reference on a lower-body crop, draws a whole tiny person inside the zone: the outside-zone gate still
+passes, so the owner's eye on the stitched result is required.
 
 ## 5. Harness
 
