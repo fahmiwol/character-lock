@@ -202,3 +202,11 @@ def test_ratios_are_taken_in_pixels_not_normalised_units():
     # 1024 x 1536 portrait: height 0.30*1536 over width 0.34*1024
     assert pc.torso_ratio(lm, size=(1024, 1536)) == pytest.approx(0.30 * 1536 / (0.34 * 1024))
     assert pc.torso_ratio(lm, size=(1024, 1536)) == pytest.approx(1.5 * pc.torso_ratio(lm))
+
+
+def test_geometry_matches_independent_panel_values():
+    # values computed independently by two panel reviewers (Astra, Fable), 2026-12-21
+    assert pc.true_pitch(0, 30, 60) == pytest.approx(14.4775, abs=1e-4)
+    assert pc.true_pitch_axis(20, 0, 0, dist=1.6, aim_drop=0.18) == pytest.approx(25.81, abs=0.01)
+    assert pc.true_pitch_axis(40, 0, 0, dist=1.6, aim_drop=0.18) == pytest.approx(44.60, abs=0.01)
+    assert pc.true_pitch_axis(0, 0, 0, dist=1.6, aim_drop=0.18) == pytest.approx(6.42, abs=0.01)
