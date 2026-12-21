@@ -2,6 +2,16 @@
 
 Format: semver, tiap entri menulis WHY.
 
+## Unreleased — proxy calibration (branch claude-pic-d/proksi-kalibrasi-pose)
+- `proxycal` + `scripts/proxy/` (render_grid, measure_grid, evaluate_holdout): calibrate the head-pose estimator on CC0
+  mannequins (Blender Human Base Meshes) rendered at known camera elevation, head bow and yaw.
+- WHY: image generators do not deliver requested camera angles (0/12 for a pre-registered >= 25 deg "camera above"
+  request) and AFLW2000-3D has 7 samples above 30 deg; renders give exact truth for any angle.
+- Panel review (Fable, Neon, Astra) changed the method before the next round: truth on the camera OPTICAL AXIS (the
+  matrix is expressed in camera axes; ray truth mixed in a 4.6-6.4 deg off-axis term), piecewise calibration curve
+  (slope 0.88 over 0-30 deg, 0.66 over 25-40), body ratios in pixels (normalised x,y on 2:3 images are off by 1.5x),
+  regression sd with n-2, dedupe of appended truth rows. First grid: detection drops at 40 deg (3/4) and is 0 above.
+
 ## 0.1.0 - 2026-12-19
 - Proyek dibuat dengan Standar Proyek Tiranyx v1 (profil ai).
 
