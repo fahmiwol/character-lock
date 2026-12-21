@@ -1,3 +1,14 @@
+---
+id: workflow-validasi
+jenis: arsitektur
+judul: "Validation workflow and formulas (reusable runtime)"
+status: aktif
+cluster: harness
+terkait: [method-360, playbook-karakter]
+dibuat: 2026-12-20
+diubah: 2026-12-22
+---
+
 # Validation workflow and formulas (reusable runtime)
 
 Measured on the first character vault (20 Dec 2026). Every number below is from a real run; thresholds are

@@ -2,7 +2,7 @@
 id: playbook-karakter
 jenis: arsitektur
 judul: "Character playbook: idea -> character sheet -> gates -> harness -> runtime"
-status: draf
+status: aktif
 cluster: harness
 dibuat: 2026-12-21
 diubah: 2026-12-22

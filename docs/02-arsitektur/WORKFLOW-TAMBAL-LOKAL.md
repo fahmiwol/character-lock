@@ -1,3 +1,14 @@
+---
+id: workflow-tambal-lokal
+jenis: arsitektur
+judul: "Local patch and body reshape workflow (runtime, runflow, lessons)"
+status: aktif
+cluster: harness
+terkait: [method-360, playbook-karakter]
+dibuat: 2026-12-21
+diubah: 2026-12-22
+---
+
 # Local patch workflow (crop -> external edit -> stitch back)
 
 Use this when ONE small zone of an approved image is wrong (a faint tattoo part, a misplaced mark, a smudge) and the
@@ -88,3 +99,25 @@ Mutation check (21 Dec 2026): 13 mutants of the rules, all killed.
   the tank-top sides and an old hem piece by the hand. Fixed with the zone starting at 38 % and a 3.5 % arm band.
 - Worked: closed editor on the full image (crop = whole frame at full resolution, `--target 1536 --aspect 2:3`), zone
   stitched back; seam 6.8-7.8; owner approved.
+
+## Body reshape tool (`character_lock.reshape`, CLI `reshape-slim` / `body-zone`), 22 Dec 2026
+
+| Command | What it does | Guarantees checked every run |
+|---|---|---|
+| `reshape-slim --image IN --out OUT --arm K --hip K --leg K --shoulder K` | monotone horizontal remap: arms and legs narrowed from the outer side, hips and shoulders toward the body centre (K = remaining fraction, 0.70-1.00) | map strictly monotone (no fold), head and upper-neck rows byte-identical, output reads back identical; else exit 1 and no file |
+| `body-zone --image IN --out zone.png [--top 0.38 --arm-band 0.035]` | waist-to-calf zone with the arms removed, for `patch-crop --mask` before a generative body edit | - |
+
+Runflow for "too heavy" feedback: (1) `reshape-slim` for arms and shoulders (pixels moved, tattoos compressed not
+redrawn); (2) if thighs touch or the target needs a gap, `body-zone` -> `patch-crop --mask zone --aspect 2:3 --pad 3
+--target <full height>` -> strong editor with the body reference -> `patch-stitch`; (3) zoom 100 % at the zone edges;
+(4) owner decides. Measured: shoulders -20 % (K 0.80) on two views, monotone, head rows 0 changed.
+
+Mutation (22 Dec, after gate round 1): rule mutants killed include the fold check, plateau, inner side, strength
+ranges, arm exclusion, zone start, hip and shoulder terms, CLI fold and head refusals, the head-row reset (proved by a
+raised-arm figure whose limb map would otherwise reach the face rows, and by k_shoulder 0.8 through the CLI) and the
+face-row line (must sit at least half-way from nose to shoulders). One equivalent survivor is kept as defence in
+depth: the byte copy of unmoved pixels (cubic remap at integer coordinates returns the same value).
+
+Limit learned on the owner's eye: corrections stacked on one image (arms, then hips by an editor, then shoulders) each
+passed their own gate but the whole body read "strange". Use reshape for one moderate correction; when the body needs
+several, regenerate the whole sheet with the body reference and gate it with the anatomy ratios instead.

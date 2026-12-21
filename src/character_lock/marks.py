@@ -13,16 +13,18 @@ import numpy as np
 
 # MediaPipe pose landmark indices (subject's own left/right)
 LM = {"l_hip": 23, "r_hip": 24, "l_shoulder": 11, "r_shoulder": 12, "l_elbow": 13, "r_elbow": 14, "l_wrist": 15, "r_wrist": 16}
+LM_BODY = {**LM, "nose": 0, "l_knee": 25, "r_knee": 26, "l_ankle": 27, "r_ankle": 28}   # for reshape.py
 ZONES = {"r_upper_arm": ("r_shoulder", "r_elbow"), "l_upper_arm": ("l_shoulder", "l_elbow"),
          "r_forearm": ("r_elbow", "r_wrist"), "l_forearm": ("l_elbow", "l_wrist")}
 
 
 class Pose:
-    def __init__(self, model_path):
+    def __init__(self, model_path, segmentation=False):
         import mediapipe as mp
         vision = mp.tasks.vision
         opts = vision.PoseLandmarkerOptions(base_options=mp.tasks.BaseOptions(model_asset_path=model_path),
-                                            running_mode=vision.RunningMode.IMAGE, num_poses=1)
+                                            running_mode=vision.RunningMode.IMAGE, num_poses=1,
+                                            output_segmentation_masks=segmentation)
         self.lm = vision.PoseLandmarker.create_from_options(opts)
 
     def keypoints(self, bgr):
@@ -34,6 +36,18 @@ class Pose:
             return None
         h, w = bgr.shape[:2]; p = res.pose_landmarks[0]
         return {k: (p[i].x * w, p[i].y * h, p[i].visibility, p[i].z) for k, i in LM.items()}
+
+    def body(self, bgr):
+        """Full-body keypoints (LM_BODY) and the person mask (bool HxW); needs segmentation=True. None if no person."""
+        import cv2
+        import mediapipe as mp
+        rgb = cv2.cvtColor(bgr, cv2.COLOR_BGR2RGB)
+        res = self.lm.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=np.ascontiguousarray(rgb)))
+        if not res.pose_landmarks or not res.segmentation_masks:
+            return None
+        h, w = bgr.shape[:2]; p = res.pose_landmarks[0]
+        kp = {k: (p[i].x * w, p[i].y * h, p[i].visibility, p[i].z) for k, i in LM_BODY.items()}
+        return kp, res.segmentation_masks[0].numpy_view()[..., 0] > 0.5
 
 
 def band_mask(shape, a, b, width):

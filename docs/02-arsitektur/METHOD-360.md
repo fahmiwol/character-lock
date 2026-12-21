@@ -2,7 +2,7 @@
 id: method-360
 jenis: arsitektur
 judul: "360° character lock: views, anatomy, camera, colour, statistics"
-status: draf
+status: aktif
 cluster: harness
 dibuat: 2026-12-20
 diubah: 2026-12-20

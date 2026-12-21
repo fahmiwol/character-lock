@@ -2,6 +2,15 @@
 
 Format: semver, tiap entri menulis WHY.
 
+## Unreleased — body reshape (branch cldx/alat-langsing)
+- Why: a full-body sheet passed the tattoo checks but the owner rejected it as "too heavy" and then "shoulders too
+  broad"; regenerating would redraw face and tattoos. A monotone remap moves the original pixels instead.
+- `character_lock.reshape`: `slim_map` (arms/legs from the outer side, hips and shoulders toward the centre),
+  `is_monotone`, `apply_map`, `body_zone`. CLI `reshape-slim` (refuses folds and any change in head rows) and
+  `body-zone`. `marks.Pose(segmentation=True).body()` returns full-body keypoints and the person mask.
+- 126 unit tests; 9 of 11 rule mutants killed, 2 equivalent (documented in WORKFLOW-TAMBAL-LOKAL).
+- Docs: frontmatter for both workflow documents, status of METHOD-360/PLAYBOOK set to aktif (`buat.mjs cek` OK).
+
 ## Unreleased — local patch: crop, external edit, stitch back (branch cldx/tambal-lokal)
 - `character_lock.patch` + `character-lock patch-crop` / `patch-stitch`; runflow in
   `docs/02-arsitektur/WORKFLOW-TAMBAL-LOKAL.md`.
