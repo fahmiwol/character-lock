@@ -50,3 +50,14 @@ def test_unmeasurable_band_does_not_exit_zero(tmp_path, fake, capsys):
     p = tmp_path / "a.png"; cv2.imwrite(str(p), np.zeros((10, 10, 3), np.uint8))
     b = tmp_path / "b.json"; b.write_text(json.dumps({"no_such_ratio": {"pass": [0, 1]}}))
     assert main(["anatomy", str(p), "--bands", str(b)]) == 1
+
+
+def test_no_pose_with_bands_does_not_exit_zero(tmp_path, monkeypatch, capsys):
+    class NoPose:
+        def __init__(self, *a, **k): pass
+        def body(self, bgr): return None
+    monkeypatch.setattr(M, "Pose", NoPose)
+    p = tmp_path / "a.png"; cv2.imwrite(str(p), np.zeros((10, 10, 3), np.uint8))
+    b = tmp_path / "b.json"; b.write_text(json.dumps({"D/H": {"pass": [0, 1]}}))
+    assert main(["anatomy", str(p), "--bands", str(b)]) == 1
+    assert json.loads(capsys.readouterr().out.splitlines()[-1])["verdict"] == "unmeasurable"
