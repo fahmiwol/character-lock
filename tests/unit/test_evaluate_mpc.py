@@ -48,3 +48,30 @@ def test_mpc_pass_fail_and_guards(tmp_path):
         em.evaluate(tune[:4], str(tmp_path / "b.json"), str(tmp_path / "e3.json"), expect_n=4)
     with pytest.raises(em.es.GuardError):
         em.freeze(tune[:9], str(tmp_path / "b2.json"), exclude=[], expect_n=10)
+
+
+def _exact(root, tag, mean, sd, n=10):
+    """One variant whose C2 residuals have exactly this mean and sd (frozen line slope 1, intercept 0)."""
+    z = np.arange(n) - (n - 1) / 2
+    z = z / z.std(ddof=1)
+    d = root / tag
+    d.mkdir()
+    rows = [{"f": f"{tag}_0.png", "variant": tag, "elev": 0.0, "bow": 0.0, "yaw": 0.0, "hair": "none",
+             "pitch_true": 0.0, "mpc_pitch": 0.0}]
+    for i, e in enumerate(mean + sd * z):
+        rows.append({"f": f"{tag}_{i + 1}.png", "variant": tag, "elev": float(i + 1), "bow": 0.0, "yaw": 0.0,
+                     "hair": "none", "pitch_true": float(i + 1), "mpc_pitch": float(i + 1 + e)})
+    (d / "truth.jsonl").write_text("".join(json.dumps({k: v for k, v in r.items() if k != "mpc_pitch"}) + "\n" for r in rows))
+    (d / "measured_mpc.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+    return str(d)
+
+
+@pytest.mark.parametrize("mean,sd,verdict", [(1.4, 1.0, "LULUS"), (1.6, 1.0, "GAGAL"), (-1.6, 1.0, "GAGAL"),
+                                             (0.0, 1.9, "LULUS"), (0.0, 2.1, "GAGAL")])
+def test_c2_thresholds_at_the_boundary(tmp_path, mean, sd, verdict):
+    frozen = tmp_path / "beku.json"
+    frozen.write_text(json.dumps({"mpc_fit_ray_rel": {"slope": 1.0, "intercept": 0.0}, "tune_variants": ["tune"]}))
+    res = em.evaluate([_exact(tmp_path, "v", mean, sd)], str(frozen), str(tmp_path / "e.json"), expect_n=1)
+    assert res["C2"]["n"] == 10
+    assert abs(res["C2"]["mean"] - mean) < 1e-9 and abs(res["C2"]["sd"] - sd) < 1e-9
+    assert res["C2"]["verdict"] == verdict
