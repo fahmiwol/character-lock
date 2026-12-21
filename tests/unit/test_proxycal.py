@@ -210,3 +210,15 @@ def test_geometry_matches_independent_panel_values():
     assert pc.true_pitch_axis(20, 0, 0, dist=1.6, aim_drop=0.18) == pytest.approx(25.81, abs=0.01)
     assert pc.true_pitch_axis(40, 0, 0, dist=1.6, aim_drop=0.18) == pytest.approx(44.60, abs=0.01)
     assert pc.true_pitch_axis(0, 0, 0, dist=1.6, aim_drop=0.18) == pytest.approx(6.42, abs=0.01)
+
+
+def test_relative_pairs_baseline_both_sides_so_lens_offsets_cancel():
+    rows = []
+    for v, off in (("l24", 17.7), ("l85", 5.1)):           # per-lens off-axis offset in truth and in reading
+        for e in (0, 10, 20):
+            rows.append({"variant": v, "elev": e, "bow": 0, "yaw": 0, "pitch_true_axis": e + off,
+                         "pitch_raw": 6.0 + e + off})
+    pairs = pc.relative_pairs(rows)
+    assert np.allclose(sorted(pairs), sorted([(0.0, 0.0), (10.0, 10.0), (20.0, 20.0)] * 2))
+    f = pc.fit_slope([a for a, _ in pairs], [b for _, b in pairs])
+    assert f["slope"] == pytest.approx(1.0) and f["resid_sd"] == pytest.approx(0.0, abs=1e-9)

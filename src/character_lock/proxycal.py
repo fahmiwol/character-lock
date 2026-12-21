@@ -298,3 +298,15 @@ def invert(curve, measured):
     if len(pts) < 2 or any(b <= a for a, b in zip(xs, xs[1:])) or not xs[0] <= measured <= xs[-1]:
         return None
     return float(np.interp(measured, xs, ys))
+
+
+def relative_pairs(rows, truth="pitch_true_axis", where=lambda r: True):
+    """(true - true at the variant's frontal render, raw - raw at it) for detected rows.
+
+    Both sides must be relative: the measured side is baselined on the frontal render, so the truth side must be
+    too. Pre-registered round kal2 (2026-12-21) compared relative readings to ABSOLUTE axis truth; the per-lens
+    off-axis offset (5-18 deg) then landed in the residual (sd 4.7 deg) and K1 failed for that reason alone."""
+    base = {r["variant"]: (r["pitch_raw"], r[truth]) for r in rows
+            if r["elev"] == 0 and r["bow"] == 0 and r["yaw"] == 0 and r.get("pitch_raw") is not None}
+    return [(r[truth] - base[r["variant"]][1], r["pitch_raw"] - base[r["variant"]][0])
+            for r in rows if r["variant"] in base and r.get("pitch_raw") is not None and where(r)]

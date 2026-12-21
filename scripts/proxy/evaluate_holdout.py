@@ -49,15 +49,13 @@ def main():
     rep = {"tune_variants": sorted({r["variant"] for r in tune}), "holdout_variants": sorted(a.holdout)}
 
     def k1_rows(rs):
-        base = {r["variant"]: r["pitch_raw"] for r in rs if r["elev"] == 0 and r["bow"] == 0 and r["yaw"] == 0
-                and r["pitch_raw"] is not None}
-        return [(r["pitch_true_axis"], r["pitch_raw"] - base[r["variant"]]) for r in rs
-                if r["yaw"] == 0 and r["bow"] == 0 and r["pitch_raw"] is not None and r["variant"] in base
-                and r["pitch_true_axis"] <= a.max_true]
+        # both sides relative to the variant's frontal render (fixed after kal2, see proxycal.relative_pairs)
+        return [(x, y) for x, y in pc.relative_pairs(
+            rs, "pitch_true_axis", where=lambda r: r["yaw"] == 0 and r["bow"] == 0) if x <= a.max_true]
     t = k1_rows(tune)
     fit = pc.fit_slope([x for x, _ in t], [y for _, y in t])
     hk = k1_rows(hold)
-    rr = np.array([y - (fit["slope"] * x + fit["intercept"]) for x, y in hk if not (x == 0)])
+    rr = np.array([y - (fit["slope"] * x + fit["intercept"]) for x, y in hk if x != 0])
     k1 = {"fit_tune": fit, "n_holdout": int(len(rr)), "mean": round(float(rr.mean()), 3) if len(rr) else None,
           "sd": round(float(rr.std(ddof=1)), 3) if len(rr) > 1 else None}
     k1["pass"] = bool(len(rr) > 1 and abs(k1["mean"]) <= a.k1_mean and k1["sd"] <= a.k1_sd)
