@@ -86,3 +86,7 @@ def test_asymmetric_edge():
     assert judge({"D/H": 0.369}, b)["verdict"] == "edge"
     assert judge({"D/H": 0.3705}, b)["verdict"] == "fail"
     assert judge({"D/H": 0.3295}, b)["verdict"] == "fail"
+
+
+def test_empty_bands_is_unmeasurable_fail_closed():
+    assert judge({"D/H": 0.35}, {})["verdict"] == "unmeasurable"

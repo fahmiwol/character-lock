@@ -82,7 +82,7 @@ D/H 0.368 ("broad"), 0.290 after a 20 % shoulder warp ("strange"); thigh_calf 1.
 Bands are a JSON file (`{"D/H": {"pass": [lo, hi], "edge": m or [below, above]}, ...}`) built from the approved references and frozen
 (dated, committed) before any candidate is measured; a later change is a dated amendment that only applies to images
 measured after it. Verdict per measure: pass, edge (inside the margin: the owner's eye decides), fail, unmeasurable;
-the worst wins. `anatomy --bands` exits 1 on fail.
+the worst wins; an empty band set is unmeasurable (fail-closed). `anatomy --bands` exits 1 on fail or unmeasurable; keys starting with `_` are comments.
 
 Use the front view as the gate. In three-quarter view the female/male gap shrinks (panel estimate: from 0.21 to 0.13
 at 45 degrees yaw), so 3/4 is report-only and judged by eye.

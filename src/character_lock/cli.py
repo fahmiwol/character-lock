@@ -233,24 +233,25 @@ def cmd_body_zone(a):
 
 
 def cmd_anatomy(a):
-    """Silhouette width ratios + vertical proportions; with --bands, a pass/edge/fail/unmeasurable verdict (exit 1 on fail)."""
+    """Silhouette width ratios + vertical proportions; with --bands, a pass/edge/fail/unmeasurable verdict (exit 1 on fail or unmeasurable)."""
     import os
     from .anatomy import judge, measure
     from .face import read_image
     from .marks import Pose
     pose = Pose(a.pose or os.path.join(os.environ.get("CHARACTER_LOCK_MODELS", "models"), "pose_landmarker_full.task"),
                 segmentation=True)
-    bands = json.load(open(a.bands, encoding="utf-8")) if a.bands else None
+    bands = {k: v for k, v in json.load(open(a.bands, encoding="utf-8")).items() if not k.startswith("_")} if a.bands else None
     worst = 0
     for p in a.images:
         got = pose.body(read_image(p))
         if got is None:
-            print(json.dumps({"file": p, "verdict": "unmeasurable", "reason": "no body pose found"})); continue
+            print(json.dumps({"file": p, "verdict": "unmeasurable", "reason": "no body pose found"}))
+            worst = max(worst, 1 if bands is not None else 0); continue
         kp, mask = got
         rep = {"file": p, **measure(mask, kp)}
-        if bands:
+        if bands is not None:
             rep.update(judge(rep, bands))
-            worst = max(worst, 1 if rep["verdict"] == "fail" else 0)
+            worst = max(worst, 0 if rep["verdict"] in ("pass", "edge") else 1)   # fail-closed: fail and unmeasurable
         print(json.dumps(rep))
     return worst
 

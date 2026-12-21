@@ -37,3 +37,16 @@ def test_pass_band_exits_zero(tmp_path, fake, capsys):
     p = tmp_path / "a.png"; cv2.imwrite(str(p), np.zeros((10, 10, 3), np.uint8))
     b = tmp_path / "b.json"; b.write_text(json.dumps({"knee_frac": {"pass": [0.7, 0.8], "edge": 0.01}}))
     assert main(["anatomy", str(p), "--bands", str(b)]) == 0
+
+
+def test_empty_bands_file_does_not_exit_zero(tmp_path, fake, capsys):
+    p = tmp_path / "a.png"; cv2.imwrite(str(p), np.zeros((10, 10, 3), np.uint8))
+    b = tmp_path / "b.json"; b.write_text("{}")
+    assert main(["anatomy", str(p), "--bands", str(b)]) == 1
+    assert json.loads(capsys.readouterr().out.splitlines()[-1])["verdict"] == "unmeasurable"
+
+
+def test_unmeasurable_band_does_not_exit_zero(tmp_path, fake, capsys):
+    p = tmp_path / "a.png"; cv2.imwrite(str(p), np.zeros((10, 10, 3), np.uint8))
+    b = tmp_path / "b.json"; b.write_text(json.dumps({"no_such_ratio": {"pass": [0, 1]}}))
+    assert main(["anatomy", str(p), "--bands", str(b)]) == 1
