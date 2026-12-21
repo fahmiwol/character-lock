@@ -16,29 +16,7 @@ import sys
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "src"))
 from character_lock import proxycal as pc  # noqa: E402
 
-YUNET = "face_detection_yunet_2023mar.onnx"
-CROP_SCALE = 1.6  # square side / longer side of the YuNet box (chosen on the kal2 tune set: 1.6 sd 1.42, 2.2 sd 1.65)
-CROP_PX = 512
-YUNET_SCORE = 0.6
-
-
-def crop_face(img, det, scale=CROP_SCALE, size=CROP_PX):
-    """Fixed-rule square crop around the best YuNet face, edge-replicated where it leaves the image; or None."""
-    import cv2
-    h, w = img.shape[:2]
-    det.setInputSize((w, h))
-    _, faces = det.detect(img)
-    if faces is None or not len(faces):
-        return None, None
-    f = max(faces, key=lambda q: q[14])
-    x, y, bw, bh = (float(v) for v in f[:4])
-    side = scale * max(bw, bh)
-    pad = int(side) + 1
-    big = cv2.copyMakeBorder(img, pad, pad, pad, pad, cv2.BORDER_REPLICATE)
-    x0, y0 = int(round(x + bw / 2 - side / 2)) + pad, int(round(y + bh / 2 - side / 2)) + pad
-    s = int(round(side))
-    return cv2.resize(big[y0:y0 + s, x0:x0 + s], (size, size)), {"score": round(float(f[14]), 4), "side_px": round(side, 1),
-                                                                 "cx": round(x + bw / 2, 1), "cy": round(y + bh / 2, 1)}
+from character_lock.headpose import CROP_SCALE, YUNET_MODEL as YUNET, YUNET_SCORE, crop_face_yunet as crop_face  # noqa: E402
 
 
 def main():

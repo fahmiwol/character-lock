@@ -31,6 +31,11 @@ Head pose (`headpose.py`, MediaPipe Face Landmarker matrix R):
 - `pitch_rel = pitch - median(pitch of frontal T0)` (raw frontal reads about +21 deg).
 - Cells: yaw `< -20` hadap-kiri, `> 20` hadap-kanan (image terms); pitch_rel `> 15` atas, `< -15` bawah.
 - 5-point ratio pitch is REJECTED: a clear from-below shot read level.
+- Command: `character-lock pose --models DIR --frontal <T0 frontal> [--reader full|hybrid] <targets>` prints the
+  reader, `rel`, cell and a `tepi` flag (within 3 deg of the upper band: needs the owner's eye).
+- `--reader hybrid` (amendment kal7, 21 Dec 2026, passed on AFLW2000-3D held-out half; in force only when the owner
+  accepts it): full-image reading when it finds exactly one face, else the landmarker on a 1.6x YuNet crop with its
+  OWN frontal baseline and band (`UP_BAND_MPC` = +11.4). Proxy: long hair at 35-45 deg 20/20 vs 1/14 full image.
 
 Pre-gates (cannot judge): inter-eye distance `< 40 px`; `|yaw| > 60` -> face embedding unreliable, judge by
 marks + owner eye; no body pose -> marks cannot judge.

@@ -142,6 +142,37 @@ def cmd_coverage(a):
     return 0
 
 
+def cmd_pose(a):
+    """Angle cell (atas/datar/bawah) per image from 3D head pose, relative to the character's frontal references."""
+    import os
+    from .face import list_images, read_image
+    from .headpose import UP_BAND_CALIBRATED, UP_BAND_MPC, YUNET_MODEL, CropHeadPose, HeadPose, hybrid_pitch, pose_cell
+    lm = os.path.join(a.models, "face_landmarker.task")
+    full = HeadPose(lm)
+    crop = CropHeadPose(lm, os.path.join(a.models, YUNET_MODEL)) if a.reader == "hybrid" else None
+    front = [read_image(p) for t in a.frontal for p in list_images(t)]
+    fr = [full.poses(i) for i in front]
+    base = {"full": float(np.median([p[0][0] for p in fr if len(p) == 1])) if any(len(p) == 1 for p in fr) else None}
+    if crop is not None:
+        cr = [c[0][0] for c in (crop.poses(i) for i in front) if c]
+        base["mpc"] = float(np.median(cr)) if cr else None
+    bands = {"full": a.band_up if a.band_up is not None else UP_BAND_CALIBRATED,
+             "mpc": a.band_up_mpc if a.band_up_mpc is not None else UP_BAND_MPC}
+    print(json.dumps({"reader": a.reader, "frontal_images": len(front), "baseline": base, "band_up": bands}))
+    for p in [x for t in a.target for x in list_images(t)]:
+        img = read_image(p)
+        if a.reader == "hybrid":
+            pitch, src = hybrid_pitch(img, full, crop)
+        else:
+            q = full.poses(img)
+            pitch, src = (q[0][0], "full") if len(q) == 1 else (None, None)
+        rel, cell, edge = pose_cell(pitch, src, base, bands)
+        print(json.dumps({"file": p, "source": src, "pitch": None if pitch is None else round(pitch, 2),
+                          "rel": None if rel is None else round(rel, 2), "cell": cell or "TIDAK BISA DINILAI",
+                          "tepi": edge}))
+    return 0
+
+
 def main(argv=None):
     ap = argparse.ArgumentParser(prog="character-lock"); sub = ap.add_subparsers(dest="cmd", required=True)
     p = sub.add_parser("lock"); p.add_argument("--root", required=True); p.add_argument("--out", required=True)
@@ -166,8 +197,15 @@ def main(argv=None):
     p.add_argument("--gallery", help="score faces against it and drop other people"); p.add_argument("--min-score", type=float, default=0.3)
     p.add_argument("--min-per-cell", type=int, default=3); p.add_argument("--rows", action="store_true")
     p.add_argument("target", nargs="+")
+    p = sub.add_parser("pose", help="angle cell (atas/datar/bawah) from 3D head pose vs the frontal references")
+    p.add_argument("--models", required=True, help="folder with face_landmarker.task (+ YuNet for --reader hybrid)")
+    p.add_argument("--frontal", nargs="+", required=True, help="frontal T0 references (baseline per reader)")
+    p.add_argument("--reader", choices=["full", "hybrid"], default="full",
+                   help="full = calibrated full-image reading (default); hybrid = full, else YuNet crop (amendment kal7)")
+    p.add_argument("--band-up", type=float); p.add_argument("--band-up-mpc", type=float)
+    p.add_argument("target", nargs="+")
     a = ap.parse_args(argv)
-    return {"lock": cmd_lock, "verify": cmd_verify, "build": cmd_build, "score": cmd_score, "video": cmd_video, "marks": cmd_marks, "coverage": cmd_coverage}[a.cmd](a) or 0
+    return {"lock": cmd_lock, "verify": cmd_verify, "build": cmd_build, "score": cmd_score, "video": cmd_video, "marks": cmd_marks, "coverage": cmd_coverage, "pose": cmd_pose}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":
