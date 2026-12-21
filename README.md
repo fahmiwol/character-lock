@@ -15,6 +15,10 @@ python -m character_lock.cli patch-stitch --spec patch/spec.json --edited edited
 `patch-stitch` refuses another base image (sha256) and exits 1 if any pixel outside the zone changed. Runflow and
 limits: `docs/02-arsitektur/WORKFLOW-TAMBAL-LOKAL.md`.
 
+Anatomy gate: `python -m character_lock.cli anatomy front.png --bands bands.json` reports shoulder/chest/waist/hip
+widths over height, shoulder/hip balance and knee/hip height fractions, and gives pass/edge/fail against bands frozen
+from the character's approved references (method and calibration: docs/02-arsitektur/ARS-002).
+
 Body reshape (no generator): `python -m character_lock.cli reshape-slim --image in.png --out out.png --arm 0.86
 --hip 0.93 --shoulder 0.8` narrows limbs, hips and shoulders with a monotone remap; head rows stay byte-identical.
 `body-zone` makes a waist-to-calf zone (arms excluded) for a generative body edit with `patch-crop --mask`.

@@ -2,6 +2,15 @@
 
 Format: semver, tiap entri menulis WHY.
 
+## Unreleased — anatomy gate (branch cldx/gerbang-anatomi)
+- Why: sheets passing identity and tattoo gates were rejected for body proportions three times ("too heavy",
+  "shoulders like a man", "not proportional"); each maps to a measurable ratio.
+- `character_lock.anatomy` (`measure`, `judge`) + CLI `anatomy [--bands]`: D/H, C/H, W/H, B/H, D/B from mask widths;
+  hip_frac, knee_frac, thigh_calf; merged arms -> unmeasurable; verdict pass/edge/fail/unmeasurable, exit 1 on fail.
+- Calibration recorded in ARS-002: ANSUR II ratios, CC0 base-mesh rig (`scripts/rig/joint_pivots.py`,
+  `render_base_mesh.py`) measured through the same estimator (female 1.30 vs male 1.50 shoulder/hip silhouette).
+- 139 tests; 8/8 rule mutants killed.
+
 ## Unreleased — body reshape (branch cldx/alat-langsing)
 - Why: a full-body sheet passed the tattoo checks but the owner rejected it as "too heavy" and then "shoulders too
   broad"; regenerating would redraw face and tattoos. A monotone remap moves the original pixels instead.

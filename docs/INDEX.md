@@ -1,12 +1,16 @@
 # INDEX
 
-> Dibangkitkan oleh `buat.mjs indeks` — jangan sunting tangan. 5 dokumen: draft 2 · aktif 2 · selesai 0 · ditunda 0 · batal 0.
+> Dibangkitkan oleh `buat.mjs indeks` — jangan sunting tangan. 9 dokumen: draft 2 · aktif 7 · selesai 0 · ditunda 0 · batal 0.
 
 ## harness
 
 | ID | Jenis | Judul | Status | Terkait | Dirujuk oleh |
 |---|---|---|---|---|---|
-| method-360 | arsitektur | [360° character lock: views, anatomy, camera, colour, statistics](02-arsitektur/METHOD-360.md) | draf |  |  |
+| ARS-002 | arsitektur | [Anatomy gate: female body proportions from silhouette, rig and anthropometry](02-arsitektur/ARS-002-anatomy-gate-female-body.md) | aktif | method-360, playbook-karakter, workflow-tambal-lokal |  |
+| method-360 | arsitektur | [360° character lock: views, anatomy, camera, colour, statistics](02-arsitektur/METHOD-360.md) | aktif |  | ARS-002, workflow-tambal-lokal, workflow-validasi |
+| playbook-karakter | arsitektur | [Character playbook: idea -> character sheet -> gates -> harness -> runtime](02-arsitektur/PLAYBOOK-KARAKTER.md) | aktif |  | ARS-002, workflow-tambal-lokal, workflow-validasi |
+| workflow-tambal-lokal | arsitektur | [Local patch and body reshape workflow (runtime, runflow, lessons)](02-arsitektur/WORKFLOW-TAMBAL-LOKAL.md) | aktif | method-360, playbook-karakter | ARS-002 |
+| workflow-validasi | arsitektur | [Validation workflow and formulas (reusable runtime)](02-arsitektur/WORKFLOW-VALIDASI.md) | aktif | method-360, playbook-karakter |  |
 
 ## inti
 

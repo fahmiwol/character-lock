@@ -29,6 +29,21 @@
       "path": "docs/02-arsitektur/ARS-001-head-pose-calibration-on.md"
     },
     {
+      "id": "ARS-002",
+      "jenis": "arsitektur",
+      "judul": "Anatomy gate: female body proportions from silhouette, rig and anthropometry",
+      "status": "aktif",
+      "cluster": "harness",
+      "terkait": [
+        "method-360",
+        "playbook-karakter",
+        "workflow-tambal-lokal"
+      ],
+      "dibuat": "2026-12-22",
+      "diubah": "2026-12-22",
+      "path": "docs/02-arsitektur/ARS-002-anatomy-gate-female-body.md"
+    },
+    {
       "id": "CLUSTER-inti",
       "jenis": "cluster",
       "judul": "Inti",
@@ -43,7 +58,7 @@
       "id": "method-360",
       "jenis": "arsitektur",
       "judul": "360° character lock: views, anatomy, camera, colour, statistics",
-      "status": "draf",
+      "status": "aktif",
       "cluster": "harness",
       "dibuat": "2026-12-20",
       "diubah": "2026-12-20",
@@ -60,6 +75,45 @@
       "dibuat": "2026-12-20",
       "diubah": "2026-12-20",
       "path": "docs/00-NORTH-STAR.md"
+    },
+    {
+      "id": "playbook-karakter",
+      "jenis": "arsitektur",
+      "judul": "Character playbook: idea -> character sheet -> gates -> harness -> runtime",
+      "status": "aktif",
+      "cluster": "harness",
+      "dibuat": "2026-12-21",
+      "diubah": "2026-12-22",
+      "terkait": [],
+      "path": "docs/02-arsitektur/PLAYBOOK-KARAKTER.md"
+    },
+    {
+      "id": "workflow-tambal-lokal",
+      "jenis": "arsitektur",
+      "judul": "Local patch and body reshape workflow (runtime, runflow, lessons)",
+      "status": "aktif",
+      "cluster": "harness",
+      "terkait": [
+        "method-360",
+        "playbook-karakter"
+      ],
+      "dibuat": "2026-12-21",
+      "diubah": "2026-12-22",
+      "path": "docs/02-arsitektur/WORKFLOW-TAMBAL-LOKAL.md"
+    },
+    {
+      "id": "workflow-validasi",
+      "jenis": "arsitektur",
+      "judul": "Validation workflow and formulas (reusable runtime)",
+      "status": "aktif",
+      "cluster": "harness",
+      "terkait": [
+        "method-360",
+        "playbook-karakter"
+      ],
+      "dibuat": "2026-12-20",
+      "diubah": "2026-12-22",
+      "path": "docs/02-arsitektur/WORKFLOW-VALIDASI.md"
     }
   ]
 }
