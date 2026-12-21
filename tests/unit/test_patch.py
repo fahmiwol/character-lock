@@ -180,3 +180,59 @@ def test_add_ink_rounding_guard_on_opposite_channel_shift():
     edited = np.clip(c.astype(int) + np.array([13, 13, -27]), 0, 255).astype(np.uint8)
     out = stitch(img, edited, spec, colour_match=False, mode="add-ink")
     assert (out.astype(int).sum(axis=2) <= img.astype(int).sum(axis=2)).all()
+
+
+def test_strength_scales_the_added_ink():
+    img = base_image(); img[240:380, 150:250] = SKIN
+    m = box_mask(img.shape, 150, 240, 250, 380)
+    c, cm, spec = crop(img, m, aspect=(1, 1), target_long=512)
+    edited = c.copy(); edited[200:320, 200:320] = (40, 40, 50)          # one dark ink block in the zone centre
+    full = stitch(img, edited, spec, colour_match=False, mode="add-ink")
+    half = stitch(img, edited, spec, colour_match=False, mode="add-ink", strength=0.5)
+    zero = stitch(img, edited, spec, colour_match=False, mode="add-ink", strength=0.0)
+    d = lambda o: (img.astype(int) - o.astype(int)).sum()
+    assert np.array_equal(zero, img)
+    assert 0.4 < d(half) / d(full) < 0.6
+
+
+def test_ink_match_suggests_fading_new_ink_to_the_old_ink_level():
+    from character_lock.patch import ink_match
+    img = np.zeros((400, 400, 3), np.uint8); img[:] = SKIN
+    for y in range(40, 360, 20):
+        img[y:y + 2, 20:380] = (120, 135, 170)                          # old faded ink: mild darkening
+    m = box_mask(img.shape, 150, 150, 250, 250)
+    c, cm, spec = crop(img, m, aspect=(1, 1), target_long=512)
+    edited = c.copy(); edited[230:290, 150:360] = (30, 30, 40)          # new ink: very dark
+    s = ink_match(img, edited, spec)
+    assert 0.2 < s["strength"] < 0.6 and s["old_ink_drop"] < s["new_ink_drop"]
+
+
+def _old_and_new():
+    img = np.zeros((400, 400, 3), np.uint8); img[:] = SKIN
+    for y in range(40, 360, 20):
+        img[y:y + 2, 20:380] = (120, 135, 170)                          # old healed ink: blue-grey (BGR)
+    img[150:250, 150:250] = SKIN                                         # zone starts clean
+    m = box_mask(img.shape, 150, 150, 250, 250)
+    c, cm, spec = crop(img, m, aspect=(1, 1), target_long=512)
+    edited = c.copy(); edited[200:320, 250:262] = (130, 120, 60)        # new ink: wrong hue (teal-ish), razor sharp
+    return img, edited, spec
+
+
+def test_heal_turns_new_ink_toward_the_old_ink_colour():
+    img, edited, spec = _old_and_new()
+    raw = stitch(img, edited, spec, colour_match=False, mode="add-ink")
+    healed = stitch(img, edited, spec, colour_match=False, mode="add-ink", heal=True)
+    old_dir = np.array([30, 40, 55], float); old_dir /= np.linalg.norm(old_dir)
+    def ink_dir(out):
+        d = img.astype(float) - out.astype(float); px = d.sum(axis=2) > 30
+        v = d[px].mean(axis=0); return v / np.linalg.norm(v)
+    assert float(ink_dir(healed) @ old_dir) > 0.98 > float(ink_dir(raw) @ old_dir)
+
+
+def test_heal_softens_the_line_edges():
+    img, edited, spec = _old_and_new()
+    raw = stitch(img, edited, spec, colour_match=False, mode="add-ink")
+    soft = stitch(img, edited, spec, colour_match=False, mode="add-ink", heal=True, heal_sigma=1.0)
+    colour_only = stitch(img, edited, spec, colour_match=False, mode="add-ink", heal=True, heal_sigma=0)
+    grad = lambda o: np.abs(np.diff(o.astype(int).sum(axis=2), axis=1))[150:250, 150:250].max()
+    assert grad(soft) < 0.8 * grad(colour_only)                          # the blur, not the recolouring, softens

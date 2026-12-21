@@ -118,11 +118,7 @@ def rebuild_spec(img, mask, public):
     return {**public, "_alpha": alpha, "_mask": mask, "_effective": eff}
 
 
-def stitch(base, edited, spec, colour_match=True, mode="replace"):
-    """mode 'replace': take the editor's change inside the zone. mode 'add-ink': only darkening is taken (a tattoo
-    or mark is added); anything the editor lightened - erased ink, washed-out shading - stays as in the base."""
-    if mode not in ("replace", "add-ink"):
-        raise ValueError(f"unknown mode {mode}")
+def _delta(base, edited, spec, colour_match):
     if _sha(base) != spec["base_sha256"]:
         raise ValueError("base image differs from the one the crop was made from (sha256)")
     x0, y0, x1, y1 = spec["box"]; bw, bh = x1 - x0, y1 - y0
@@ -136,6 +132,21 @@ def stitch(base, edited, spec, colour_match=True, mode="replace"):
         ring = a == 0
         if ring.sum() > 50:
             delta -= delta[ring].mean(axis=0)
+    return (x0, y0, x1, y1), a, delta
+
+
+def stitch(base, edited, spec, colour_match=True, mode="replace", strength=1.0, heal=False, heal_sigma=0.5):
+    """mode 'replace': take the editor's change inside the zone. mode 'add-ink': only darkening is taken (a tattoo
+    or mark is added); anything the editor lightened - erased ink, washed-out shading - stays as in the base.
+    strength scales the change (1 = as drawn); `ink_match` suggests the value that fades new ink to the old ink level.
+    heal=True makes new ink look healed like the ink around it: its darkening is recoloured along the colour of the
+    existing ink in the crop ring, then softened with a small blur (heal_sigma, pixels of the base image)."""
+    if mode not in ("replace", "add-ink"):
+        raise ValueError(f"unknown mode {mode}")
+    (x0, y0, x1, y1), a, delta = _delta(base, edited, spec, colour_match)
+    delta *= float(strength)
+    if heal:
+        delta = _heal(base, spec, a, delta, heal_sigma)
     b = base[y0:y1, x0:x1].astype(np.float32)
     region = b + a[..., None] * delta
     if mode == "add-ink":
@@ -149,6 +160,49 @@ def stitch(base, edited, spec, colour_match=True, mode="replace"):
     out = base.copy()
     out[y0:y1, x0:x1] = np.where((a > 0)[..., None], region, base[y0:y1, x0:x1])
     return out
+
+
+def _old_ink(base, spec, a, ink_level=15.0):
+    """Skin level, existing-ink mask in the crop ring (outside the zone) and the ink's per-channel darkening."""
+    x0, y0, x1, y1 = spec["box"]
+    box = base[y0:y1, x0:x1].astype(np.float32); L = box.mean(axis=2)
+    hull = skin_hull(base)[y0:y1, x0:x1]
+    skin_med = float(np.median(L[hull])) if hull.any() else float(np.median(L))
+    old = hull & (a == 0) & (L < skin_med - ink_level)
+    skin_px = hull & (L >= skin_med - ink_level)
+    skin_col = np.median(box[skin_px], axis=0) if skin_px.sum() > 30 else np.median(box.reshape(-1, 3), axis=0)
+    drop = None
+    if old.sum() > 30:                                   # line ink = darkest 30 % of old ink (washes and shading excluded)
+        lines = old & (L <= np.percentile(L[old], 30))
+        drop = np.median(skin_col - box[lines], axis=0)
+    return skin_med, old, L, drop
+
+
+def _heal(base, spec, a, delta, sigma):
+    import cv2
+    _, _, _, drop = _old_ink(base, spec, a)
+    dl = np.clip(-delta.mean(axis=2), 0, None)                        # luminance darkening the editor adds
+    if drop is not None and drop.mean() > 1:
+        w = np.clip(drop, 0, None); w = w / w.mean()                   # old ink colour, mean 1
+        dark = (-delta.mean(axis=2)) > 0
+        delta = np.where(dark[..., None], -dl[..., None] * w[None, None, :], delta)
+    if sigma > 0:
+        delta = cv2.GaussianBlur(delta, (0, 0), sigmaX=float(sigma))
+    return delta.astype(np.float32)
+
+
+def ink_match(base, edited, spec, colour_match=True, ink_level=15.0):
+    """Suggested strength so the new ink is as dark as the existing ink around the zone (old, faded tattoos).
+    old_ink_drop: median darkening of existing ink in the crop ring (outside the zone) vs the median skin;
+    new_ink_drop: median darkening the editor adds inside the zone. strength = old / new, clipped to [0.2, 1]."""
+    (x0, y0, x1, y1), a, delta = _delta(base, edited, spec, colour_match)
+    skin_med, old, L, _ = _old_ink(base, spec, a, ink_level)
+    dl = -delta.mean(axis=2)
+    new = (a > 0.5) & (dl > ink_level)
+    if old.sum() < 30 or new.sum() < 30:
+        return {"strength": 1.0, "old_ink_drop": None, "new_ink_drop": None, "note": "not enough ink pixels to match"}
+    od = float(np.median(skin_med - L[old])); nd = float(np.median(dl[new]))
+    return {"strength": round(float(np.clip(od / nd, 0.2, 1.0)), 3), "old_ink_drop": round(od, 2), "new_ink_drop": round(nd, 2)}
 
 
 def verify(base, out, spec):

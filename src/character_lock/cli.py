@@ -220,9 +220,16 @@ def cmd_patch_stitch(a):
     base = read_image(a.base or public["base_image"])
     m = cv2.imread(os.path.join(d, "zone_mask.png"), cv2.IMREAD_GRAYSCALE)
     spec = rebuild_spec(base, m, public)
-    out = stitch(base, read_image(a.edited), spec, colour_match=not a.no_colour_match, mode=a.mode)
+    edited = read_image(a.edited)
+    match = None
+    if a.strength == "match":
+        from .patch import ink_match
+        match = ink_match(base, edited, spec, colour_match=not a.no_colour_match); strength = match["strength"]
+    else:
+        strength = float(a.strength)
+    out = stitch(base, edited, spec, colour_match=not a.no_colour_match, mode=a.mode, strength=strength, heal=a.heal, heal_sigma=a.heal_sigma)
     rep_mode = a.mode
-    rep = verify(base, out, spec); rep["mode"] = rep_mode
+    rep = verify(base, out, spec); rep["mode"] = rep_mode; rep["strength"] = strength; rep["ink_match"] = match; rep["heal"] = a.heal; rep["heal_sigma"] = a.heal_sigma if a.heal else None
     rep["ink_before"] = ink(base, spec["_effective"]); rep["ink_after"] = ink(out, spec["_effective"])
     rep["edited"] = os.path.abspath(a.edited); rep["out"] = os.path.abspath(a.out)
     cv2.imwrite(a.out, out)
@@ -278,6 +285,9 @@ def main(argv=None):
     p.add_argument("--spec", required=True); p.add_argument("--edited", required=True); p.add_argument("--out", required=True)
     p.add_argument("--base", help="default: base_image recorded in the spec"); p.add_argument("--no-colour-match", action="store_true")
     p.add_argument("--mode", choices=["replace", "add-ink"], default="replace", help="add-ink: only darkening is taken")
+    p.add_argument("--strength", default="1", help="scale of the change, or 'match' = fade new ink to the old ink level")
+    p.add_argument("--heal", action="store_true", help="new ink takes the colour of the existing ink and a slight blur")
+    p.add_argument("--heal-sigma", type=float, default=0.5)
     a = ap.parse_args(argv)
     return {"lock": cmd_lock, "verify": cmd_verify, "build": cmd_build, "score": cmd_score, "video": cmd_video, "marks": cmd_marks, "coverage": cmd_coverage, "pose": cmd_pose, "patch-crop": cmd_patch_crop, "patch-stitch": cmd_patch_stitch}[a.cmd](a) or 0
 
