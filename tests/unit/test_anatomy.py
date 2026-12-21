@@ -78,3 +78,11 @@ def test_merged_arms_make_widths_unmeasurable():
     r = measure(m, kp)
     assert r["merged_torso"] is True
     assert judge(r, {"D/H": BANDS["D/H"]})["verdict"] == "unmeasurable"
+
+
+def test_asymmetric_edge():
+    b = {"D/H": {"pass": [0.34, 0.362], "edge": [0.01, 0.008]}}
+    assert judge({"D/H": 0.331}, b)["verdict"] == "edge"
+    assert judge({"D/H": 0.369}, b)["verdict"] == "edge"
+    assert judge({"D/H": 0.3705}, b)["verdict"] == "fail"
+    assert judge({"D/H": 0.3295}, b)["verdict"] == "fail"

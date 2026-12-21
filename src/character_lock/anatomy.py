@@ -62,16 +62,17 @@ def measure(mask, kp):
 
 
 def judge(ratios, bands):
-    """bands: name -> {"pass": [lo, hi], "edge": margin}. Verdict: pass / edge / fail / unmeasurable (worst wins)."""
+    """bands: name -> {"pass": [lo, hi], "edge": margin or [below, above]}. Verdict: pass / edge / fail / unmeasurable (worst wins)."""
     per = {}
     for name, b in bands.items():
         v = ratios.get(name)
         if v is None:
             per[name] = "unmeasurable"; continue
         lo, hi = b["pass"]; e = b.get("edge", 0.0)
+        e_lo, e_hi = (e, e) if isinstance(e, (int, float)) else e      # edge: one margin or [below, above]
         if lo <= v <= hi:
             per[name] = "pass"
-        elif lo - e <= v <= hi + e:
+        elif lo - e_lo <= v <= hi + e_hi:
             per[name] = "edge"
         else:
             per[name] = "fail"

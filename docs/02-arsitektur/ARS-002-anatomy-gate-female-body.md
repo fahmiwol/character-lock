@@ -79,7 +79,7 @@ D/H 0.345-0.364 (population female mean 0.354), knee_frac 0.737-0.777, thigh_cal
 D/H 0.368 ("broad"), 0.290 after a 20 % shoulder warp ("strange"); thigh_calf 1.15-1.21 ("not proportional").
 
 ## 3. Bands and pre-registration
-Bands are a JSON file (`{"D/H": {"pass": [lo, hi], "edge": m}, ...}`) built from the approved references and frozen
+Bands are a JSON file (`{"D/H": {"pass": [lo, hi], "edge": m or [below, above]}, ...}`) built from the approved references and frozen
 (dated, committed) before any candidate is measured; a later change is a dated amendment that only applies to images
 measured after it. Verdict per measure: pass, edge (inside the margin: the owner's eye decides), fail, unmeasurable;
 the worst wins. `anatomy --bands` exits 1 on fail.
