@@ -1,3 +1,14 @@
+---
+id: ARS-001
+jenis: arsitektur
+judul: Head-pose calibration on 3D proxies
+status: draft
+cluster: inti
+terkait: [ARS-000]
+dibuat: 2026-12-21
+diubah: 2026-12-21
+---
+
 # Head-pose calibration on 3D proxies (reusable runtime)
 
 Measured 21 Dec 2026 on CC0 mannequins (Blender Studio "Human Base Meshes" v1.4.1), three pre-registered rounds,

@@ -14,7 +14,7 @@ Format: semver, tiap entri menulis WHY.
 - Round 2 (432 renders, 12 variants) and confirmation round 3 (120 renders, 6 unseen variants): with relative axis
   truth the estimator reads camera-above at slope 0.991; a frozen line passed on unseen variants (mean -0.38, sd
   1.67 deg) and the off-axis correction recovers the eye-camera ray (mean -0.22, sd 1.67). WHY it matters: the
-  binding limit is face detection (20-40 deg with hair/body), not calibration. See docs/02-arsitektur/PROXY-CALIBRATION.md.
+  binding limit is face detection (20-40 deg with hair/body), not calibration. See docs/02-arsitektur/ARS-001-head-pose-calibration-on.md.
 
 ## 0.1.0 - 2026-12-19
 - Proyek dibuat dengan Standar Proyek Tiranyx v1 (profil ai).
