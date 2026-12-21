@@ -118,7 +118,11 @@ def rebuild_spec(img, mask, public):
     return {**public, "_alpha": alpha, "_mask": mask, "_effective": eff}
 
 
-def stitch(base, edited, spec, colour_match=True):
+def stitch(base, edited, spec, colour_match=True, mode="replace"):
+    """mode 'replace': take the editor's change inside the zone. mode 'add-ink': only darkening is taken (a tattoo
+    or mark is added); anything the editor lightened - erased ink, washed-out shading - stays as in the base."""
+    if mode not in ("replace", "add-ink"):
+        raise ValueError(f"unknown mode {mode}")
     if _sha(base) != spec["base_sha256"]:
         raise ValueError("base image differs from the one the crop was made from (sha256)")
     x0, y0, x1, y1 = spec["box"]; bw, bh = x1 - x0, y1 - y0
@@ -132,8 +136,16 @@ def stitch(base, edited, spec, colour_match=True):
         ring = a == 0
         if ring.sum() > 50:
             delta -= delta[ring].mean(axis=0)
-    region = base[y0:y1, x0:x1].astype(np.float32) + a[..., None] * delta
+    b = base[y0:y1, x0:x1].astype(np.float32)
+    region = b + a[..., None] * delta
+    if mode == "add-ink":
+        darker = (b.sum(axis=2) - region.sum(axis=2)) / 3.0            # positive where the edit darkens
+        w = np.clip(darker / 8.0, 0.0, 1.0)[..., None]                 # smooth: full weight from 8 levels darker
+        region = b + w * (region - b)
     region = np.clip(np.rint(region), 0, 255).astype(np.uint8)
+    if mode == "add-ink":                                              # rounding must not lighten a pixel either
+        lighter = region.astype(np.int32).sum(axis=2) > base[y0:y1, x0:x1].astype(np.int32).sum(axis=2)
+        region[lighter] = base[y0:y1, x0:x1][lighter]
     out = base.copy()
     out[y0:y1, x0:x1] = np.where((a > 0)[..., None], region, base[y0:y1, x0:x1])
     return out
@@ -171,10 +183,14 @@ def sternum_box(kp, shape, half_width=0.12, top=-0.02, bottom=0.42):
 
 
 def zone_mask(shape, box, form="rect"):
-    """rect, or 'triangle' pointing down (sternum motifs)."""
+    """rect; 'triangle' pointing down; 'kite' = long diamond pointing down with a pointed top (no flat edge for an
+    editor to trace as a straight line)."""
     import cv2
     m = np.zeros(shape[:2], np.uint8); x0, y0, x1, y1 = box
-    if form == "triangle":
+    if form == "kite":
+        cx = (x0 + x1) // 2; yw = y0 + int(0.3 * (y1 - y0))
+        cv2.fillPoly(m, [np.array([[cx, y0], [x1, yw], [cx, y1], [x0, yw]], np.int32)], 255)
+    elif form == "triangle":
         cv2.fillPoly(m, [np.array([[x0, y0], [x1, y0], [(x0 + x1) // 2, y1]], np.int32)], 255)
     else:
         m[y0:y1, x0:x1] = 255

@@ -220,8 +220,9 @@ def cmd_patch_stitch(a):
     base = read_image(a.base or public["base_image"])
     m = cv2.imread(os.path.join(d, "zone_mask.png"), cv2.IMREAD_GRAYSCALE)
     spec = rebuild_spec(base, m, public)
-    out = stitch(base, read_image(a.edited), spec, colour_match=not a.no_colour_match)
-    rep = verify(base, out, spec)
+    out = stitch(base, read_image(a.edited), spec, colour_match=not a.no_colour_match, mode=a.mode)
+    rep_mode = a.mode
+    rep = verify(base, out, spec); rep["mode"] = rep_mode
     rep["ink_before"] = ink(base, spec["_effective"]); rep["ink_after"] = ink(out, spec["_effective"])
     rep["edited"] = os.path.abspath(a.edited); rep["out"] = os.path.abspath(a.out)
     cv2.imwrite(a.out, out)
@@ -267,7 +268,7 @@ def main(argv=None):
     p.add_argument("--image", required=True); p.add_argument("--out", required=True)
     p.add_argument("--box", help="x0,y0,x1,y1 in pixels"); p.add_argument("--mask", help="zone mask PNG (white = zone)")
     p.add_argument("--pose", help="pose_landmarker task file (zone from keypoints when no --box/--mask)")
-    p.add_argument("--shape", choices=["rect", "triangle"], default="rect")
+    p.add_argument("--shape", choices=["rect", "triangle", "kite"], default="rect")
     p.add_argument("--aspect", default="1:1", help="aspect the editor outputs: 1:1, 2:3 or 3:2")
     p.add_argument("--target", type=int, default=1024); p.add_argument("--pad", type=float, default=0.25)
     p.add_argument("--feather", type=int)
@@ -276,6 +277,7 @@ def main(argv=None):
     p = sub.add_parser("patch-stitch", help="local fix step 3: stitch the edited crop back, outside the zone untouched")
     p.add_argument("--spec", required=True); p.add_argument("--edited", required=True); p.add_argument("--out", required=True)
     p.add_argument("--base", help="default: base_image recorded in the spec"); p.add_argument("--no-colour-match", action="store_true")
+    p.add_argument("--mode", choices=["replace", "add-ink"], default="replace", help="add-ink: only darkening is taken")
     a = ap.parse_args(argv)
     return {"lock": cmd_lock, "verify": cmd_verify, "build": cmd_build, "score": cmd_score, "video": cmd_video, "marks": cmd_marks, "coverage": cmd_coverage, "pose": cmd_pose, "patch-crop": cmd_patch_crop, "patch-stitch": cmd_patch_stitch}[a.cmd](a) or 0
 

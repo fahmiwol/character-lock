@@ -55,4 +55,13 @@ Requirements: Python >= 3.10, numpy, opencv-python, pillow; mediapipe only for `
 
 `tests/unit/test_patch.py`, `tests/unit/test_patch_cli.py`: identity, outside unchanged under full repaint, planted
 leak detected, refusal of another base and wrong aspect, colour drift removed, skin-only keeps fabric, CLI round trip.
-Mutation check (21 Dec 2026): 10 mutants of the rules, all killed.
+Mutation check (21 Dec 2026): 13 mutants of the rules, all killed.
+
+## Lessons from the first production run (21 Dec 2026)
+
+- The editor changed 98.5 % of the pixels OUTSIDE the outline (mean 4/255): stitching outside the editor is required.
+- A flat zone edge is traced by the editor as a straight line across the motif: use `--shape kite` (pointed top).
+- The editor washed out existing shading inside the zone: adding a mark uses `--mode add-ink` (only darkening is
+  taken; small re-render noise below 8 levels is damped; rounding never lightens a pixel).
+- One attempt is not studio grade: make 3 independent candidates per image from the same crop and choose by eye
+  with the stitch report beside each.

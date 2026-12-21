@@ -127,3 +127,56 @@ def test_rebuild_refuses_another_base():
     other = img.copy(); other[10, 10] ^= 3
     with pytest.raises(ValueError, match="base"):
         rebuild_spec(other, m, {k: v for k, v in spec.items() if not k.startswith("_")})
+
+
+def test_add_ink_mode_only_darkens_and_never_erases_existing_ink():
+    img = base_image(); img[240:380, 150:250] = SKIN; img[300:320, 150:250] = (90, 60, 30)   # existing dark ink band
+    m = box_mask(img.shape, 150, 240, 250, 380)
+    c, cm, spec = crop(img, m, aspect=(1, 1), target_long=512)
+    edited = c.copy()
+    edited[:] = np.clip(c.astype(int) + 60, 0, 255).astype(np.uint8)    # editor lightened everything (erased ink)
+    edited[100:140, 100:400] = (40, 40, 50)                              # ...and drew one new dark stroke
+    out = stitch(img, edited, spec, colour_match=False, mode="add-ink")
+    assert np.array_equal(out[305:315, 160:240], img[305:315, 160:240])  # old ink band kept exactly
+    luma = lambda x: x.astype(int).sum(axis=2)
+    assert (luma(out) <= luma(img)).all()                                # nothing got lighter anywhere
+    assert luma(out).sum() < luma(img).sum()                             # the new stroke landed
+    assert verify(img, out, spec)["outside_changed_px"] == 0
+
+
+def test_kite_zone_has_a_pointed_top_not_a_flat_edge():
+    from character_lock.patch import zone_mask
+    m = zone_mask((400, 400, 3), (100, 50, 300, 350), "kite")
+    top_row = np.nonzero(m.any(axis=1))[0][0]
+    assert (m[top_row] > 0).sum() <= 6                                   # a point, not a 200 px edge
+    widest = max((m[r] > 0).sum() for r in range(400))
+    assert widest > 150
+
+
+def test_add_ink_suppresses_small_rerender_noise():
+    img = base_image(); m = box_mask(img.shape, 150, 240, 250, 380)
+    c, cm, spec = crop(img, m, aspect=(1, 1), target_long=512)
+    edited = np.clip(c.astype(int) - 3, 0, 255).astype(np.uint8)        # editor re-render: 3 levels darker overall
+    out = stitch(img, edited, spec, colour_match=False, mode="add-ink")
+    d = img.astype(int) - out.astype(int)
+    assert d.max() <= 2                                                  # noise is not taken as ink
+
+
+def test_add_ink_never_lightens_after_rounding_on_texture():
+    rng = np.random.default_rng(5)
+    img = base_image(); m = box_mask(img.shape, 150, 240, 250, 380)
+    img[240:380, 150:250] = rng.integers(60, 200, (140, 100, 3), dtype=np.uint8)
+    c, cm, spec = crop(img, m, aspect=(1, 1), target_long=512)
+    edited = np.clip(c.astype(int) + rng.integers(-12, 6, c.shape), 0, 255).astype(np.uint8)
+    out = stitch(img, edited, spec, colour_match=False, mode="add-ink")
+    assert (out.astype(int).sum(axis=2) <= img.astype(int).sum(axis=2)).all()
+
+
+def test_add_ink_rounding_guard_on_opposite_channel_shift():
+    # channels moving in opposite directions: exact result is 1/3 level darker, per-channel rounding would make it
+    # 1 level lighter (pR = pG = 0.54 -> 1, pB = -1.13 -> -1); the guard must keep the base pixel instead
+    img = base_image(); m = box_mask(img.shape, 150, 240, 250, 380)
+    c, cm, spec = crop(img, m, aspect=(1, 1), target_long=512)
+    edited = np.clip(c.astype(int) + np.array([13, 13, -27]), 0, 255).astype(np.uint8)
+    out = stitch(img, edited, spec, colour_match=False, mode="add-ink")
+    assert (out.astype(int).sum(axis=2) <= img.astype(int).sum(axis=2)).all()
