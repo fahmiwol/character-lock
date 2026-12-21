@@ -11,6 +11,10 @@ Format: semver, tiap entri menulis WHY.
   matrix is expressed in camera axes; ray truth mixed in a 4.6-6.4 deg off-axis term), piecewise calibration curve
   (slope 0.88 over 0-30 deg, 0.66 over 25-40), body ratios in pixels (normalised x,y on 2:3 images are off by 1.5x),
   regression sd with n-2, dedupe of appended truth rows. First grid: detection drops at 40 deg (3/4) and is 0 above.
+- Round 2 (432 renders, 12 variants) and confirmation round 3 (120 renders, 6 unseen variants): with relative axis
+  truth the estimator reads camera-above at slope 0.991; a frozen line passed on unseen variants (mean -0.38, sd
+  1.67 deg) and the off-axis correction recovers the eye-camera ray (mean -0.22, sd 1.67). WHY it matters: the
+  binding limit is face detection (20-40 deg with hair/body), not calibration. See docs/02-arsitektur/PROXY-CALIBRATION.md.
 
 ## 0.1.0 - 2026-12-19
 - Proyek dibuat dengan Standar Proyek Tiranyx v1 (profil ai).
