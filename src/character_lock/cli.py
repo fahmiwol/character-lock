@@ -232,6 +232,29 @@ def cmd_body_zone(a):
                       "px": int((z > 0).sum())})); return 0
 
 
+def cmd_anatomy(a):
+    """Silhouette width ratios + vertical proportions; with --bands, a pass/edge/fail/unmeasurable verdict (exit 1 on fail)."""
+    import os
+    from .anatomy import judge, measure
+    from .face import read_image
+    from .marks import Pose
+    pose = Pose(a.pose or os.path.join(os.environ.get("CHARACTER_LOCK_MODELS", "models"), "pose_landmarker_full.task"),
+                segmentation=True)
+    bands = json.load(open(a.bands, encoding="utf-8")) if a.bands else None
+    worst = 0
+    for p in a.images:
+        got = pose.body(read_image(p))
+        if got is None:
+            print(json.dumps({"file": p, "verdict": "unmeasurable", "reason": "no body pose found"})); continue
+        kp, mask = got
+        rep = {"file": p, **measure(mask, kp)}
+        if bands:
+            rep.update(judge(rep, bands))
+            worst = max(worst, 1 if rep["verdict"] == "fail" else 0)
+        print(json.dumps(rep))
+    return worst
+
+
 def cmd_patch_crop(a):
     """Step 1 of a local fix: crop + zone mask + spec for an external image editor."""
     import os
@@ -355,8 +378,11 @@ def main(argv=None):
     p = sub.add_parser("body-zone", help="waist-to-calf zone mask with arms excluded, for patch-crop --mask")
     p.add_argument("--image", required=True); p.add_argument("--out", required=True); p.add_argument("--pose")
     p.add_argument("--top", type=float, default=0.38); p.add_argument("--arm-band", type=float, default=0.035)
+    p = sub.add_parser("anatomy", help="body width ratios + vertical proportions, optional frozen bands verdict")
+    p.add_argument("images", nargs="+"); p.add_argument("--bands", help="JSON: name -> {pass: [lo, hi], edge: m}")
+    p.add_argument("--pose")
     a = ap.parse_args(argv)
-    return {"reshape-slim": cmd_reshape_slim, "body-zone": cmd_body_zone, "lock": cmd_lock, "verify": cmd_verify, "build": cmd_build, "score": cmd_score, "video": cmd_video, "marks": cmd_marks, "coverage": cmd_coverage, "pose": cmd_pose, "patch-crop": cmd_patch_crop, "patch-stitch": cmd_patch_stitch}[a.cmd](a) or 0
+    return {"anatomy": cmd_anatomy, "reshape-slim": cmd_reshape_slim, "body-zone": cmd_body_zone, "lock": cmd_lock, "verify": cmd_verify, "build": cmd_build, "score": cmd_score, "video": cmd_video, "marks": cmd_marks, "coverage": cmd_coverage, "pose": cmd_pose, "patch-crop": cmd_patch_crop, "patch-stitch": cmd_patch_stitch}[a.cmd](a) or 0
 
 
 if __name__ == "__main__":
