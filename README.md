@@ -5,6 +5,16 @@ by **gating** every output against a locked reference set, instead of trusting a
 
 *Bahasa Indonesia di bawah.*
 
+## Local patch (fix one zone, keep the rest byte-identical)
+
+```
+python -m character_lock.cli patch-crop --image approved.png --box x0,y0,x1,y1 --shape triangle --skin-only --aspect 2:3 --target 1536 --out patch/
+# edit patch/crop.png with any image editor (same aspect), only inside the outline shown in patch/guide.png
+python -m character_lock.cli patch-stitch --spec patch/spec.json --edited edited.png --out fixed.png
+```
+`patch-stitch` refuses another base image (sha256) and exits 1 if any pixel outside the zone changed. Runflow and
+limits: `docs/02-arsitektur/WORKFLOW-TAMBAL-LOKAL.md`.
+
 ## Tattoo / mark gate (v0)
 
 ```

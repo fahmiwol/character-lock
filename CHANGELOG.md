@@ -2,6 +2,16 @@
 
 Format: semver, tiap entri menulis WHY.
 
+## Unreleased — local patch: crop, external edit, stitch back (branch cldx/tambal-lokal)
+- `character_lock.patch` + `character-lock patch-crop` / `patch-stitch`; runflow in
+  `docs/02-arsitektur/WORKFLOW-TAMBAL-LOKAL.md`.
+- WHY: an approved sheet had one faint zone (sternum motif of a chest tattoo). Regenerating the whole image re-rolls the
+  face and every other mark; editor masks are only hints. Stitching outside the editor with delta transfer keeps every
+  pixel outside the zone byte-identical (proven per run: `outside_changed_px` = 0, exit 1 otherwise), refuses a
+  different base (sha256), and `--skin-only` keeps clothing untouched. `--shape kite` and `--mode add-ink` after the first
+  production run (editor traced the flat zone edge as a line and washed out existing shading). 17 tests; 13 rule
+  mutants killed.
+
 ## Unreleased — amendment proposal: crop reader as fallback for the angle cell (branch claude-pic-d/amandemen-mpc)
 - `headpose.CropHeadPose`, `crop_face_yunet`, `hybrid_pitch`, `pose_cell`, `UP_BAND_MPC`; `character-lock pose` command
   (`--reader full` default, `--reader hybrid` opt-in).
